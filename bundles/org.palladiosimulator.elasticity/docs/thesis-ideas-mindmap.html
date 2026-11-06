@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<title>Thesis ideas mind map — PersonaRAG elasticity</title>
+<style>
+  :root {
+    --bg: #f4f6f8;
+    --panel: #fff;
+    --border: #d0d7de;
+    --text: #1f2328;
+    --muted: #5b6b7c;
+    --core: #0969da;
+    --elast: #1f7a4c;
+    --lit: #8250df;
+    --method: #9a6700;
+    --rq: #cf222e;
+    --paper: #0550ae;
+    --evid: #bf3989;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+  header {
+    padding: 14px 20px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+  }
+  header h1 { margin: 0 0 4px; font-size: 1.2rem; }
+  header p { margin: 0; color: var(--muted); font-size: 0.88rem; max-width: 70rem; line-height: 1.4; }
+  .toolbar {
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+    padding: 8px 20px; background: var(--panel); border-bottom: 1px solid var(--border);
+    font-size: 0.8rem; color: var(--muted);
+  }
+  .toolbar button {
+    border: 1px solid var(--border); background: #f6f8fa; border-radius: 999px;
+    padding: 5px 12px; font: inherit; cursor: pointer;
+  }
+  .toolbar button.active { background: var(--core); border-color: var(--core); color: #fff; }
+  .legend span { margin-right: 12px; white-space: nowrap; }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; }
+  .wrap {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    height: calc(100vh - 118px);
+    min-height: 560px;
+  }
+  @media (max-width: 960px) {
+    .wrap { grid-template-columns: 1fr; grid-template-rows: 1fr 280px; }
+  }
+  #stage {
+    position: relative;
+    overflow: hidden;
+    background:
+      radial-gradient(circle at 30% 20%, #e8f1fb 0, transparent 45%),
+      radial-gradient(circle at 70% 80%, #f3e8ff 0, transparent 40%),
+      var(--bg);
+  }
+  svg#map { width: 100%; height: 100%; cursor: grab; }
+  svg#map.dragging { cursor: grabbing; }
+  .link {
+    fill: none;
+    stroke: #c9d1d9;
+    stroke-width: 1.6;
+    opacity: 0.85;
+  }
+  .link.hl { stroke: #0969da; stroke-width: 2.6; opacity: 1; }
+  .link.dim { opacity: 0.15; }
+  .node { cursor: pointer; }
+  .node circle {
+    stroke: #fff;
+    stroke-width: 2.5;
+    filter: drop-shadow(0 2px 3px rgba(15,23,42,.12));
+  }
+  .node text {
+    font-size: 11px;
+    font-weight: 600;
+    fill: var(--text);
+    pointer-events: none;
+  }
+  .node .sub {
+    font-size: 9px;
+    font-weight: 500;
+    fill: var(--muted);
+  }
+  .node.dim { opacity: 0.18; }
+  .node.hl circle { stroke: #0969da; stroke-width: 3.5; }
+  aside {
+    background: var(--panel);
+    border-left: 1px solid var(--border);
+    padding: 14px 16px;
+    overflow: auto;
+    font-size: 0.86rem;
+    line-height: 1.45;
+  }
+  aside h2 { margin: 0 0 6px; font-size: 1rem; }
+  aside .kind {
+    display: inline-block; font-size: 0.7rem; text-transform: uppercase;
+    letter-spacing: .04em; color: #fff; background: var(--muted);
+    padding: 2px 8px; border-radius: 999px; margin-bottom: 8px;
+  }
+  aside .meta { color: var(--muted); font-size: 0.78rem; margin-bottom: 10px; }
+  aside ul { margin: 6px 0 0; padding-left: 1.1rem; }
+  aside a { color: #0969da; }
+  aside .hint { color: var(--muted); font-size: 0.8rem; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); }
+  #empty { color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Interactive mind map — thesis ideas, evidence &amp; papers</h1>
+  <p>
+    Personalized AI / RAG elasticity characterization via SimOxide &amp; Elasticity 2.0.
+    Click a node for detail; neighbours highlight. Drag to pan, scroll to zoom.
+    Related: <a href="PersonalizedAI-graph.html">PersonaRAG graph</a> ·
+    <a href="thesis-scope-personalized-ai-elasticity.pdf">scope PDF</a> ·
+    <a href="QUIRKS-ELASTICITY.md">quirks</a>.
+  </p>
+</header>
+<div class="toolbar">
+  <button type="button" data-filter="all" class="active">All</button>
+  <button type="button" data-filter="core">Goal</button>
+  <button type="button" data-filter="elast">SPD / Elasticity</button>
+  <button type="button" data-filter="lit">Literature</button>
+  <button type="button" data-filter="method">Method / evidence</button>
+  <button type="button" data-filter="rq">RQs</button>
+  <button type="button" data-filter="paper">Potential papers</button>
+  <span class="legend" style="margin-left:8px">
+    <span><i class="dot" style="background:var(--core)"></i>Goal</span>
+    <span><i class="dot" style="background:var(--elast)"></i>Elasticity</span>
+    <span><i class="dot" style="background:var(--lit)"></i>Literature</span>
+    <span><i class="dot" style="background:var(--method)"></i>Method</span>
+    <span><i class="dot" style="background:var(--rq)"></i>RQ</span>
+    <span><i class="dot" style="background:var(--paper)"></i>Paper</span>
+  </span>
+</div>
+<div class="wrap">
+  <div id="stage">
+    <svg id="map"></svg>
+  </div>
+  <aside id="detail">
+    <div id="empty">Click any node to see how it connects to SPD/Elasticity, evidence, RQs, and paper ideas.</div>
+    <div id="card" hidden></div>
+  </aside>
+</div>
+
+<script>
+const COLORS = {
+  core: '#0969da',
+  elast: '#1f7a4c',
+  lit: '#8250df',
+  method: '#9a6700',
+  rq: '#cf222e',
+  paper: '#0550ae',
+  evid: '#bf3989'
+};
+
+/** Hierarchical layout clusters (angles in degrees around center) */
+const nodes = [
+  // CORE
+  { id: 'goal', kind: 'core', label: 'Thesis goal', sub: 'scalability plots +\nelasticity characterization',
+    detail: {
+      title: 'Simulation-based scalability plots & elasticity characterization of personalized AI',
+      blurb: 'Primary artefact: measured infra×workload scalability plots from SimOxide, plus a written elasticity profile of PersonaRAG-style architectures. Interference between scalable groups is a characterization lens, not the only story.',
+      elast: 'Uses Elasticity 2.0 ScalableGroups, mixed-target profile AllowMixedTargets, reactive (+ optional scheduled) policies.',
+      evidence: 'Builds on PersonalizedAI.elasticity, PersonalizedAI-graph Tab 3 (illustrative configs), QUIRKS-ELASTICITY.md.',
+      next: 'Freeze two-group SimOxide core; fill Tab 3 with measured points.'
+    }},
+
+  // ELASTICITY / SPD CLUSTER
+  { id: 'e20', kind: 'elast', label: 'Elasticity 2.0', sub: 'ScalableGroup +\nbinding + hints',
+    detail: {
+      title: 'Elasticity 2.0 metamodel',
+      blurb: 'Successor to SPD 1.0: uniform ScalableGroup with cardinalitySemantics + ArchitecturalBinding + EnactmentHint; DecisionProcedure subtypes (reactive / learning / scheduled).',
+      elast: 'Core language under study; examples in org.palladiosimulator.elasticity.',
+      evidence: 'REDESIGN.md, COMPARISON.md, Elasticity.ecore, CloudNativeShop + PersonalizedAI instances.',
+      next: 'Thesis treats it as the modelling vehicle for PersonaRAG scalable groups.'
+    }},
+  { id: 'spd', kind: 'elast', label: 'SPD 1.0 / quirks', sub: 'Q1–Q16 · SimOxide',
+    detail: {
+      title: 'SPD quirks vs Elasticity',
+      blurb: 'SimOxide documents Slingshot SPD quirks. Elasticity clears some language issues (antinomical XOR) but mixed scalable groups and many Q* remain runtime.',
+      elast: 'QUIRKS-ELASTICITY.md maps Q1–Q16 → L-MM / L-TR / L-SIM; new gap: AllowMixedTargets.',
+      evidence: 'simoxide quirks.md, DESIGN-SPD; thrashing/cooldown/Q15 multi-policy timing.',
+      next: 'RQ on validity: what plots claim vs simulator behaviour.'
+    }},
+  { id: 'mixed', kind: 'elast', label: 'AllowMixedTargets', sub: 'infra ⊕ service ⊕\nconsumers',
+    detail: {
+      title: 'Mixed-target elasticity',
+      blurb: 'Language allows multiple binding kinds in one viewpoint; stock SPD QVTo was antinomical. Open question: safe multi-target control.',
+      elast: 'Profile vs SinglePatternOnly; allocation coupling ≠ shared membership (PersonaRAG Tab 2).',
+      evidence: 'QUIRKS new gaps; PersonalizedAI 7 groups.',
+      next: 'Central motivation for interference characterization.'
+    }},
+  { id: 'pai', kind: 'elast', label: 'PersonaRAG model', sub: '7 scalable groups · LLM+RAG',
+    detail: {
+      title: 'PersonalizedAI architecture example',
+      blurb: 'GPU ASG, vector cluster, gateway, retriever, reranker, memory ingest, embed workers — full map for characterization; simulate a slice.',
+      elast: 'examples/after-elasticity/PersonalizedAI.elasticity + docs/PersonalizedAI-graph.html',
+      evidence: 'Synthetic but realistic; refs pai.* PCM packages.',
+      next: 'Describe all; simulate GPU × EmbeddingIndexWorkers.'
+    }},
+
+  // LITERATURE
+  { id: 'chiron', kind: 'lit', label: 'Chiron (2025)', sub: 'hierarchical\nSLO autoscaling',
+    detail: {
+      title: 'Chiron — hierarchical autoscaling for LLM serving',
+      blurb: 'Backpressure from queue size, utilization, and SLOs; interactive vs batch request classes. Up to ~90% better SLO attainment, ~70% GPU efficiency vs baselines.',
+      elast: 'Motivates multi-signal DecisionProcedures and composed observations — not util-only infra policies.',
+      evidence: 'https://arxiv.org/abs/2501.08090',
+      next: 'Cite for workload split interactive/batch and metric hierarchy.'
+    }},
+  { id: 'tokenscale', kind: 'lit', label: 'TokenScale', sub: 'PD-disagg +\ntoken velocity',
+    detail: {
+      title: 'TokenScale — leading indicators for disaggregated serving',
+      blurb: 'Critiques lagging GPU util / coarse request counts for prefill–decode disaggregation; Token Velocity as leading backpressure; convertible decoders for bursts.',
+      elast: 'Supports “wrong metric” experiment: util-driven ScalableGroup vs queue/TTFT-inspired control.',
+      evidence: 'https://arxiv.org/html/2512.03416',
+      next: 'Related work for signal choice on GPU scalable group.'
+    }},
+  { id: 'ragperf', kind: 'lit', label: 'RAGPerf', sub: 'RAG systems\nbenchmark',
+    detail: {
+      title: 'RAGPerf — end-to-end RAG benchmarking',
+      blurb: 'Modular stages embed/index/retrieve/rerank/generate; QPS, latency breakdown, CPU/GPU/mem; generation often 75–91% of latency; memory-starved indexes crush throughput.',
+      elast: 'Maps 1:1 onto PersonaRAG ScalableGroups; justifies stage-wise characterization even if only 2 scalable groups are simulated.',
+      evidence: 'https://arxiv.org/html/2603.10765 · github.com/platformxlab/RAGPerf',
+      next: 'Taxonomy backbone for architecture characterization chapter.'
+    }},
+  { id: 'ragtrade', kind: 'lit', label: 'RAG systems\ntrade-offs', sub: 'TTFT · retrieve\nstride',
+    detail: {
+      title: 'Systems trade-offs in RAG inference (2024)',
+      blurb: 'Retrieval can nearly double TTFT; aggressive re-retrieve strides can push e2e latency to ~30s — accuracy vs latency trade-off.',
+      elast: 'Motivates separate retriever/rerank scalable groups and SLO on retrieveContext vs chatCompletion.',
+      evidence: 'https://arxiv.org/html/2412.11854v1',
+      next: 'RQ3 transfer: which stages dominate under which policies.'
+    }},
+  { id: 'ops', kind: 'lit', label: 'Operator-level\nscaling', sub: 'not whole-model',
+    detail: {
+      title: 'From models to operators (2025)',
+      blurb: 'Scale individual operators (prefill/decode/…) rather than monolith; up to ~40% fewer GPUs for same SLO.',
+      elast: 'Conceptual cousin of per-ScalableGroup policies; Elasticity already decomposes scalable groups.',
+      evidence: 'https://arxiv.org/html/2511.02248',
+      next: 'Argue Elasticity groups ≈ operator/scalable group scaling unit.'
+    }},
+  { id: 'aladdin', kind: 'lit', label: 'Aladdin /\nThemis / Loki', sub: 'placement · H+V\n· pipelines',
+    detail: {
+      title: 'Placement, H+V scaling, pipeline serving',
+      blurb: 'Aladdin: joint placement+scaling; Themis: vertical then horizontal; Loki: hardware+accuracy scaling for ML pipelines.',
+      elast: 'Related: enactment/placement (QVTo/hints) vs cardinality control; thesis stays on cardinality + coupling rule.',
+      evidence: 'Aladdin arXiv:2405.06856; Themis arXiv:2407.14843; Loki HPDC’24',
+      next: 'Background; out of scope to reimplement.'
+    }},
+  { id: 'k8s', kind: 'lit', label: 'K8s / vLLM\npractice', sub: 'queue · TTFT\n· KV-cache',
+    detail: {
+      title: 'Practitioner autoscaling guidance',
+      blurb: 'AWS EKS / GKE: do not scale LLM inference primarily on GPU util; use queue depth, TTFT/latency, KV-cache. Two layers: pod HPA + node autoscaler; cold starts matter.',
+      elast: 'Industry evidence for C0 util policy as a deliberate “naive baseline”.',
+      evidence: 'AWS EKS ML inference autoscaling; GKE LLM autoscaling best practices',
+      next: 'Motivation paragraph in method chapter.'
+    }},
+
+  // METHOD / EVIDENCE FROM YOUR WORK
+  { id: 'simoxide', kind: 'method', label: 'SimOxide', sub: 'evaluation\nvehicle',
+    detail: {
+      title: 'SimOxide as experimental platform',
+      blurb: 'Locked evaluation vehicle for SPD/Elasticity semantics and quirks. Campaigns: workload × controller × replication → plot points.',
+      elast: 'Interpreter + quirks layer; results = behavioural evidence under stated semantics.',
+      evidence: 'simoxide DESIGN-SPD, quirks map in this repo.',
+      next: 'Risk: mixed-target support → synthetic coupling harness fallback.'
+    }},
+  { id: 'plot', kind: 'method', label: 'Scalability\nplot', sub: 'X infra · Y\nworkload',
+    detail: {
+      title: 'Scalability plot method',
+      blurb: 'X = GPU (+ optional vector) cardinality; Y = embed workers (or workload sum). Points = simulated operating configs; colour = SLO/cost/stability. Trajectories optional.',
+      elast: 'Turns PersonalizedAI-graph Tab 3 from sketch into measured artefact.',
+      evidence: 'Tab 3 configs as scenario labels; literature metrics for annotations.',
+      next: 'Primary thesis figure family.'
+    }},
+  { id: 'c0c1', kind: 'method', label: 'C0 vs C1', sub: 'independent vs\ncoupled',
+    detail: {
+      title: 'Controller comparison',
+      blurb: 'C0: independent reactive GPU util + embed queue. C1: one coupling rule (e.g. scale workers only if GPU headroom ≥ θ).',
+      elast: 'Tests multi-policy interaction under AllowMixedTargets; ties to thrashing/cooldown quirks.',
+      evidence: 'Interference channel = allocation co-location (Tab 2 dotted edges).',
+      next: 'Core of RQ2; keep exactly one coupling rule.'
+    }},
+  { id: 'slice', kind: 'method', label: 'Two-group\nslice', sub: 'GPU × embed\nworkers',
+    detail: {
+      title: 'Simulation miniature',
+      blurb: 'Full PersonaRAG described; only GpuInferenceASG + EmbeddingIndexWorkers fully simulated for BSc scope.',
+      elast: 'INFRASTRUCTURE_POOL + CONSUMER_POOL — mixed bindings in one viewpoint.',
+      evidence: 'Scope plan locked decisions.',
+      next: 'Hello-world in SimOxide first milestone.'
+    }},
+
+  // RQs
+  { id: 'rq1', kind: 'rq', label: 'RQ1 Plot', sub: 'which points\nare reached?',
+    detail: {
+      title: 'RQ1 — Scalability plot',
+      blurb: 'Which operating points in infra×workload space are reached under given workloads and controllers, and how do SLO / cost / stability attach to those points?',
+      elast: 'Operational semantics of ScalableGroup cardinalities under DecisionProcedures.',
+      evidence: 'SimOxide campaigns; plot figures; optional CSV + HTML Tab 3 update.',
+      next: 'Main empirical RQ for the characterization thesis.'
+    }},
+  { id: 'rq2', kind: 'rq', label: 'RQ2 Interfere', sub: 'C0 vs C1 on\nthe plot',
+    detail: {
+      title: 'RQ2 — Interference / coupling',
+      blurb: 'Where does independent control produce worse global behaviour than a coupling rule, and how does that appear on the plot (high-X/Y drift, loops, unreachable low-cost region)?',
+      elast: 'Motivation for coupling constraints / profile guidance beyond separate groups.',
+      evidence: 'C0/C1 deltas; scale-ops; cooldown disregard (Q1/Q2).',
+      next: 'Keep θ / rule frozen before M3.'
+    }},
+  { id: 'rq3', kind: 'rq', label: 'RQ3 Transfer', sub: 'full PersonaRAG\nguidance',
+    detail: {
+      title: 'RQ3 — Architecture transfer',
+      blurb: 'Which results generalize as guidance for gateway/retriever/rerank/memory/vector, and which stay specific to GPU↔embed coupling?',
+      elast: 'Uses full PersonalizedAI map + RAGPerf stage taxonomy.',
+      evidence: 'Qualitative transfer + literature stage latency shares; not full 7-group sim.',
+      next: 'Discussion chapter; honest limits.'
+    }},
+  { id: 'rq4', kind: 'rq', label: 'RQ4 Validity', sub: 'quirks · claims',
+    detail: {
+      title: 'RQ4 — Validity of evidence',
+      blurb: 'Which SimOxide/Elasticity gaps (AllowMixedTargets enactment, Q1/Q2/Q9/Q15) constrain how far plots are scientific evidence for metamodel semantics?',
+      elast: 'Direct use of QUIRKS-ELASTICITY.md as checklist.',
+      evidence: 'Threats-to-validity + quirks matrix in thesis.',
+      next: 'Protects against overclaiming.'
+    }},
+  { id: 'rqM', kind: 'rq', label: 'RQ-Metric\n(optional)', sub: 'util vs queue/\nTTFT signals',
+    detail: {
+      title: 'Optional RQ — Metric adequacy',
+      blurb: 'Do queue/TTFT-inspired observations reach better cost–SLO regions than GPU-util-driven infra control (literature consensus)?',
+      elast: 'ObservationSpec / ComparisonTrigger design space.',
+      evidence: 'TokenScale, K8s guides, Chiron.',
+      next: 'Stretch if M4 early; else related-work only.'
+    }},
+
+  // POTENTIAL PAPERS
+  { id: 'p1', kind: 'paper', label: 'Paper A', sub: 'Model-based\nscalability plots',
+    detail: {
+      title: 'Paper A — Model-based scalability plots for personalized AI elasticity',
+      blurb: 'Workshop/short paper: method to derive infra×workload scalability plots from PCM+Elasticity simulation; PersonaRAG case; measured vs hand-drawn configs.',
+      elast: 'First publication vehicle for Elasticity 2.0 examples + plot method.',
+      evidence: 'RQ1 results; PersonalizedAI artefacts.',
+      next: 'Target: Palladio/SSP/ICPE workshops, or GI SW/Arch.'
+    }},
+  { id: 'p2', kind: 'paper', label: 'Paper B', sub: 'Mixed-target\ninterference',
+    detail: {
+      title: 'Paper B — Interference of independent ScalableGroups under co-location',
+      blurb: 'C0 vs C1 study; when AllowMixedTargets needs coupling constraints; quirks validity discussion.',
+      elast: 'Directly addresses mixed-binding gap in QUIRKS doc.',
+      evidence: 'RQ2 + RQ4.',
+      next: 'Target: ICPE / HotCloudPerf / middleware performance workshops.'
+    }},
+  { id: 'p3', kind: 'paper', label: 'Paper C', sub: 'Elasticity 2.0\nlanguage note',
+    detail: {
+      title: 'Paper C — From SPD quirks to Elasticity 2.0',
+      blurb: 'Experience/design paper: metamodel redesign, migration, quirk matrix, profiles (SinglePatternOnly vs AllowMixedTargets). Less empirics, more language.',
+      elast: 'REDESIGN, MIGRATION, QUIRKS bundle.',
+      evidence: 'Existing repo docs; optional light case.',
+      next: 'Target: Modellierung, Softwaretechnik-Trends, or tool demo.'
+    }},
+  { id: 'p4', kind: 'paper', label: 'Paper D', sub: 'Bridge to\nRAGPerf/vLLM',
+    detail: {
+      title: 'Paper D — Bridging RAG systems benchmarks and architecture-level elasticity models',
+      blurb: 'Position/vision: map RAGPerf stages to ScalableGroups; which cluster metrics become ObservationSpecs; early design vs iron measurement.',
+      elast: 'ObservationSpec catalog + PersonaRAG.',
+      evidence: 'RAGPerf + your characterization taxonomy; limited new sims.',
+      next: 'Target: vision workshop; good related-work chapter spin-off.'
+    }}
+];
+
+const links = [
+  // core hub
+  ['goal','e20'],['goal','pai'],['goal','simoxide'],['goal','plot'],['goal','rq1'],['goal','p1'],
+  // elasticity web
+  ['e20','spd'],['e20','mixed'],['e20','pai'],['spd','rq4'],['mixed','rq2'],['mixed','p2'],['mixed','p3'],
+  ['pai','slice'],['pai','rq3'],['pai','ragperf'],
+  // literature → method/rq/paper
+  ['chiron','c0c1'],['chiron','rq1'],['chiron','rqM'],
+  ['tokenscale','rqM'],['tokenscale','c0c1'],['tokenscale','k8s'],
+  ['ragperf','rq3'],['ragperf','p4'],['ragperf','pai'],
+  ['ragtrade','rq3'],['ragtrade','ragperf'],
+  ['ops','e20'],['ops','p4'],
+  ['aladdin','c0c1'],['k8s','c0c1'],['k8s','rqM'],
+  // method
+  ['simoxide','slice'],['simoxide','rq4'],['simoxide','plot'],
+  ['plot','rq1'],['plot','p1'],['c0c1','rq2'],['c0c1','p2'],['slice','c0c1'],
+  // rqs → papers
+  ['rq1','p1'],['rq2','p2'],['rq3','p4'],['rq4','p2'],['rq4','p3'],['rqM','p4'],
+  ['spd','p3'],['e20','p3']
+];
+
+const byId = Object.fromEntries(nodes.map((n) => [n.id, n]));
+
+/** Place nodes in thematic rings/sectors */
+function layout() {
+  const cx = 0, cy = 0;
+  const sectors = {
+    elast: { a0: -110, a1: -20 },
+    lit: { a0: -10, a1: 80 },
+    method: { a0: 90, a1: 150 },
+    rq: { a0: 160, a1: 220 },
+    paper: { a0: 230, a1: 300 }
+  };
+  const rings = { elast: 280, lit: 320, method: 260, rq: 300, paper: 290 };
+
+  byId.goal.x = cx; byId.goal.y = cy;
+
+  for (const [kind, sec] of Object.entries(sectors)) {
+    const list = nodes.filter((n) => n.kind === kind);
+    list.forEach((n, i) => {
+      const t = list.length === 1 ? 0.5 : i / (list.length - 1);
+      const ang = (sec.a0 + t * (sec.a1 - sec.a0)) * Math.PI / 180;
+      const r = rings[kind];
+      n.x = cx + Math.cos(ang) * r;
+      n.y = cy + Math.sin(ang) * r;
+    });
+  }
+}
+layout();
+
+const adj = {};
+nodes.forEach((n) => { adj[n.id] = new Set(); });
+links.forEach(([a, b]) => { adj[a].add(b); adj[b].add(a); });
+
+const svg = document.getElementById('map');
+const gRoot = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+const gLinks = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+const gNodes = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+gRoot.appendChild(gLinks);
+gRoot.appendChild(gNodes);
+svg.appendChild(gRoot);
+
+let filter = 'all';
+let selected = null;
+let scale = 1, tx = 0, ty = 0;
+
+function applyTransform() {
+  gRoot.setAttribute('transform', `translate(${tx},${ty}) scale(${scale})`);
+}
+
+function centerView() {
+  const rect = svg.getBoundingClientRect();
+  tx = rect.width / 2;
+  ty = rect.height / 2;
+  scale = Math.min(rect.width, rect.height) / 780;
+  applyTransform();
+}
+
+function radius(n) {
+  return n.kind === 'core' ? 28 : 18;
+}
+
+function draw() {
+  gLinks.innerHTML = '';
+  gNodes.innerHTML = '';
+  const visible = (n) => filter === 'all' || n.kind === filter || n.kind === 'core';
+
+  links.forEach(([a, b]) => {
+    const na = byId[a], nb = byId[b];
+    if (!visible(na) || !visible(nb)) return;
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('class', 'link');
+    path.dataset.a = a; path.dataset.b = b;
+    const mx = (na.x + nb.x) / 2, my = (na.y + nb.y) / 2;
+    path.setAttribute('d', `M ${na.x} ${na.y} Q ${mx * 0.15} ${my * 0.15} ${nb.x} ${nb.y}`);
+    // simpler straight
+    path.setAttribute('d', `M ${na.x} ${na.y} L ${nb.x} ${nb.y}`);
+    gLinks.appendChild(path);
+  });
+
+  nodes.forEach((n) => {
+    if (!visible(n) && n.kind !== 'core') return;
+    if (!visible(n)) return;
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    g.classList.add('node');
+    g.dataset.id = n.id;
+    g.setAttribute('transform', `translate(${n.x},${n.y})`);
+    const r = radius(n);
+    const lines = (n.sub || '').split('\n');
+    g.innerHTML = `
+      <circle r="${r}" fill="${COLORS[n.kind]}"/>
+      <text text-anchor="middle" y="${r + 14}">${escapeXml(n.label)}</text>
+      ${lines.map((ln, i) => `<text class="sub" text-anchor="middle" y="${r + 26 + i * 11}">${escapeXml(ln)}</text>`).join('')}
+    `;
+    g.addEventListener('click', (e) => { e.stopPropagation(); select(n.id); });
+    gNodes.appendChild(g);
+  });
+  refreshHighlight();
+}
+
+function escapeXml(s) {
+  return String(s).replace(/[<>&]/g, (c) => ({ '<':'&lt;','>':'&gt;','&':'&amp;' }[c]));
+}
+
+function select(id) {
+  selected = id;
+  const n = byId[id];
+  const d = n.detail;
+  document.getElementById('empty').hidden = true;
+  const card = document.getElementById('card');
+  card.hidden = false;
+  const kindLabel = { core:'Goal', elast:'SPD / Elasticity', lit:'Literature', method:'Method / evidence', rq:'Research question', paper:'Potential paper' }[n.kind];
+  const neigh = [...adj[id]].map((x) => byId[x].label.replace(/\n/g, ' ')).join(' · ');
+  card.innerHTML = `
+    <span class="kind" style="background:${COLORS[n.kind]}">${kindLabel}</span>
+    <h2>${escapeXml(d.title)}</h2>
+    <p>${escapeXml(d.blurb)}</p>
+    <p class="meta"><strong>→ SPD / Elasticity:</strong> ${escapeXml(d.elast)}</p>
+    <p class="meta"><strong>Evidence / links:</strong> ${linkify(d.evidence)}</p>
+    <p class="meta"><strong>Next / use:</strong> ${escapeXml(d.next)}</p>
+    <p class="hint">Connected to: ${escapeXml(neigh)}</p>
+  `;
+  refreshHighlight();
+}
+
+function linkify(s) {
+  return escapeXml(s).replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+}
+
+function refreshHighlight() {
+  const neigh = selected ? new Set([selected, ...adj[selected]]) : null;
+  gNodes.querySelectorAll('.node').forEach((el) => {
+    el.classList.toggle('dim', !!(neigh && !neigh.has(el.dataset.id)));
+    el.classList.toggle('hl', el.dataset.id === selected);
+  });
+  gLinks.querySelectorAll('.link').forEach((el) => {
+    const on = neigh && neigh.has(el.dataset.a) && neigh.has(el.dataset.b);
+    el.classList.toggle('dim', !!(neigh && !on));
+    el.classList.toggle('hl', !!on);
+  });
+}
+
+svg.addEventListener('click', () => {
+  selected = null;
+  document.getElementById('empty').hidden = false;
+  document.getElementById('card').hidden = true;
+  refreshHighlight();
+});
+
+document.querySelectorAll('.toolbar button[data-filter]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    filter = btn.dataset.filter;
+    document.querySelectorAll('.toolbar button[data-filter]').forEach((b) => b.classList.toggle('active', b === btn));
+    selected = null;
+    document.getElementById('empty').hidden = false;
+    document.getElementById('card').hidden = true;
+    draw();
+  });
+});
+
+// pan / zoom
+let dragging = false, lx = 0, ly = 0;
+svg.addEventListener('pointerdown', (e) => {
+  if (e.target.closest('.node')) return;
+  dragging = true; svg.classList.add('dragging');
+  lx = e.clientX; ly = e.clientY;
+});
+window.addEventListener('pointerup', () => { dragging = false; svg.classList.remove('dragging'); });
+window.addEventListener('pointermove', (e) => {
+  if (!dragging) return;
+  tx += e.clientX - lx; ty += e.clientY - ly;
+  lx = e.clientX; ly = e.clientY;
+  applyTransform();
+});
+svg.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const rect = svg.getBoundingClientRect();
+  const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+  const before = scale;
+  scale = Math.min(2.2, Math.max(0.35, scale * (e.deltaY < 0 ? 1.1 : 0.9)));
+  tx = mx - (mx - tx) * (scale / before);
+  ty = my - (my - ty) * (scale / before);
+  applyTransform();
+}, { passive: false });
+
+window.addEventListener('resize', () => { centerView(); });
+centerView();
+draw();
+select('goal');
+</script>
+</body>
+</html>

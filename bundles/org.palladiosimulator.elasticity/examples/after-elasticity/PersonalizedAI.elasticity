@@ -24,11 +24,14 @@
 
     <!-- 1. GPU inference hosts (vLLM / TGI style ASG) -->
     <groups id="_tg_gpu" entityName="GpuInferenceASG" cardinalitySemantics="INFRASTRUCTURE_POOL">
-      <binding xsi:type="scalable:ResourceContainerTemplateBinding"
-          unitResourceContainerRef="pai.resourceenvironment#_rc_gpu_template"
-          resourceEnvironmentRef="pai.resourceenvironment"/>
-      <enactmentHints xsi:type="scalable:LinkingResourceHint"
-          linkingResourceRef="pai.resourceenvironment#_link_gpu_fabric"/>
+      <patternApplication definition="../../catalog/pcm-well-known.elasticitycatalog#_pd_infraPool">
+        <roleFillings role="../../catalog/pcm-well-known.elasticitycatalog#_rt_infra_unit"
+            elementRef="pai.resourceenvironment#_rc_gpu_template" elementKind="RESOURCE_CONTAINER"/>
+        <roleFillings role="../../catalog/pcm-well-known.elasticitycatalog#_rt_infra_environment"
+            elementRef="pai.resourceenvironment" elementKind="RESOURCE_ENVIRONMENT"/>
+        <roleFillings role="../../catalog/pcm-well-known.elasticitycatalog#_rt_infra_linking"
+            elementRef="pai.resourceenvironment#_link_gpu_fabric" elementKind="LINKING_RESOURCE"/>
+      </patternApplication>
       <groupConstraints xsi:type="elconstraints:TargetGroupSizeConstraint"
           id="_sz_gpu" entityName="gpuSize" minSize="1" maxSize="16"/>
       <groupConstraints xsi:type="elconstraints:ThrashingConstraint"
@@ -37,28 +40,34 @@
 
     <!-- 2. Vector / ANN index hosts (HNSW / IVF store) -->
     <groups id="_tg_vector" entityName="VectorIndexCluster" cardinalitySemantics="INFRASTRUCTURE_POOL">
-      <binding xsi:type="scalable:ResourceContainerTemplateBinding"
-          unitResourceContainerRef="pai.resourceenvironment#_rc_vector_template"/>
+      <patternApplication definition="../../catalog/pcm-well-known.elasticitycatalog#_pd_infraPool">
+        <roleFillings role="../../catalog/pcm-well-known.elasticitycatalog#_rt_infra_unit"
+            elementRef="pai.resourceenvironment#_rc_vector_template" elementKind="RESOURCE_CONTAINER"/>
+      </patternApplication>
       <groupConstraints xsi:type="elconstraints:TargetGroupSizeConstraint"
           id="_sz_vec" entityName="vectorSize" minSize="2" maxSize="10"/>
     </groups>
 
     <!-- 3. LLM API gateway / router replicas -->
     <groups id="_tg_gateway" entityName="LlmGateway" cardinalitySemantics="HOMOGENEOUS_REPLICA">
-      <binding xsi:type="scalable:AssemblyReplicaBinding"
-          unitAssemblyRef="pai.system#_assembly_llm_gateway"/>
-      <enactmentHints xsi:type="scalable:LoadBalancerHint"
-          loadBalancingAssemblyRef="pai.system#_assembly_gateway_lb"/>
+      <patternApplication definition="../../catalog/pcm-well-known.elasticitycatalog#_pd_assemblyReplica">
+        <roleFillings role="../../catalog/pcm-well-known.elasticitycatalog#_rt_replica_unit"
+            elementRef="pai.system#_assembly_llm_gateway" elementKind="ASSEMBLY_CONTEXT"/>
+        <roleFillings role="../../catalog/pcm-well-known.elasticitycatalog#_rt_replica_lb"
+            elementRef="pai.system#_assembly_gateway_lb" elementKind="ASSEMBLY_CONTEXT"/>
+      </patternApplication>
       <groupConstraints xsi:type="elconstraints:TargetGroupSizeConstraint"
           id="_sz_gw" entityName="gatewaySize" minSize="2" maxSize="24"/>
     </groups>
 
     <!-- 4. RAG retriever (top-k search over personal + corpus indexes) -->
     <groups id="_tg_retriever" entityName="RagRetriever" cardinalitySemantics="HOMOGENEOUS_REPLICA">
-      <binding xsi:type="scalable:AssemblyReplicaBinding"
-          unitAssemblyRef="pai.system#_assembly_rag_retriever"/>
-      <enactmentHints xsi:type="scalable:LoadBalancerHint"
-          loadBalancingAssemblyRef="pai.system#_assembly_retriever_lb"/>
+      <patternApplication definition="../../catalog/pcm-well-known.elasticitycatalog#_pd_assemblyReplica">
+        <roleFillings role="../../catalog/pcm-well-known.elasticitycatalog#_rt_replica_unit"
+            elementRef="pai.system#_assembly_rag_retriever" elementKind="ASSEMBLY_CONTEXT"/>
+        <roleFillings role="../../catalog/pcm-well-known.elasticitycatalog#_rt_replica_lb"
+            elementRef="pai.system#_assembly_retriever_lb" elementKind="ASSEMBLY_CONTEXT"/>
+      </patternApplication>
       <groupConstraints xsi:type="elconstraints:TargetGroupSizeConstraint"
           id="_sz_ret" entityName="retrieverSize" minSize="2" maxSize="20"/>
       <groupConstraints xsi:type="elconstraints:ThrashingConstraint"
@@ -67,34 +76,44 @@
 
     <!-- 5. Cross-encoder / LLM reranker -->
     <groups id="_tg_rerank" entityName="RerankerService" cardinalitySemantics="HOMOGENEOUS_REPLICA">
-      <binding xsi:type="scalable:AssemblyReplicaBinding"
-          unitAssemblyRef="pai.system#_assembly_reranker"/>
-      <enactmentHints xsi:type="scalable:LoadBalancerHint"
-          loadBalancingAssemblyRef="pai.system#_assembly_reranker_lb"/>
+      <patternApplication definition="../../catalog/pcm-well-known.elasticitycatalog#_pd_assemblyReplica">
+        <roleFillings role="../../catalog/pcm-well-known.elasticitycatalog#_rt_replica_unit"
+            elementRef="pai.system#_assembly_reranker" elementKind="ASSEMBLY_CONTEXT"/>
+        <roleFillings role="../../catalog/pcm-well-known.elasticitycatalog#_rt_replica_lb"
+            elementRef="pai.system#_assembly_reranker_lb" elementKind="ASSEMBLY_CONTEXT"/>
+      </patternApplication>
       <groupConstraints xsi:type="elconstraints:TargetGroupSizeConstraint"
           id="_sz_rr" entityName="rerankSize" minSize="1" maxSize="12"/>
     </groups>
 
     <!-- 6. Personal memory ingest (competing consumers on user-event queue) -->
     <groups id="_tg_memory" entityName="MemoryIngestWorkers" cardinalitySemantics="CONSUMER_POOL">
-      <binding xsi:type="scalable:CompetingConsumerBinding"
-          unitAssemblyRef="pai.system#_assembly_memory_worker"
-          passiveResourceQueueRef="pai.repository#_pr_memory_queue"
-          usageScenarioRef="pai.usagemodel#_us_memory_drain"/>
-      <enactmentHints xsi:type="scalable:BrokerHint"
-          brokerAssemblyRef="pai.system#_assembly_memory_broker"/>
+      <patternApplication definition="../../catalog/pcm-well-known.elasticitycatalog#_pd_competingConsumer">
+        <roleFillings role="../../catalog/pcm-well-known.elasticitycatalog#_rt_cc_unit"
+            elementRef="pai.system#_assembly_memory_worker" elementKind="ASSEMBLY_CONTEXT"/>
+        <roleFillings role="../../catalog/pcm-well-known.elasticitycatalog#_rt_cc_queue"
+            elementRef="pai.repository#_pr_memory_queue" elementKind="PASSIVE_RESOURCE"/>
+        <roleFillings role="../../catalog/pcm-well-known.elasticitycatalog#_rt_cc_usage"
+            elementRef="pai.usagemodel#_us_memory_drain" elementKind="USAGE_SCENARIO"/>
+        <roleFillings role="../../catalog/pcm-well-known.elasticitycatalog#_rt_cc_broker"
+            elementRef="pai.system#_assembly_memory_broker" elementKind="ASSEMBLY_CONTEXT"/>
+      </patternApplication>
       <groupConstraints xsi:type="elconstraints:TargetGroupSizeConstraint"
           id="_sz_mem" entityName="memoryWorkerSize" minSize="1" maxSize="32"/>
     </groups>
 
     <!-- 7. Corpus embedding / chunk-index workers -->
     <groups id="_tg_embed" entityName="EmbeddingIndexWorkers" cardinalitySemantics="CONSUMER_POOL">
-      <binding xsi:type="scalable:CompetingConsumerBinding"
-          unitAssemblyRef="pai.system#_assembly_embed_worker"
-          passiveResourceQueueRef="pai.repository#_pr_embed_queue"
-          usageScenarioRef="pai.usagemodel#_us_embed_drain"/>
-      <enactmentHints xsi:type="scalable:BrokerHint"
-          brokerAssemblyRef="pai.system#_assembly_embed_broker"/>
+      <patternApplication definition="../../catalog/pcm-well-known.elasticitycatalog#_pd_competingConsumer">
+        <roleFillings role="../../catalog/pcm-well-known.elasticitycatalog#_rt_cc_unit"
+            elementRef="pai.system#_assembly_embed_worker" elementKind="ASSEMBLY_CONTEXT"/>
+        <roleFillings role="../../catalog/pcm-well-known.elasticitycatalog#_rt_cc_queue"
+            elementRef="pai.repository#_pr_embed_queue" elementKind="PASSIVE_RESOURCE"/>
+        <roleFillings role="../../catalog/pcm-well-known.elasticitycatalog#_rt_cc_usage"
+            elementRef="pai.usagemodel#_us_embed_drain" elementKind="USAGE_SCENARIO"/>
+        <roleFillings role="../../catalog/pcm-well-known.elasticitycatalog#_rt_cc_broker"
+            elementRef="pai.system#_assembly_embed_broker" elementKind="ASSEMBLY_CONTEXT"/>
+      </patternApplication>
       <groupConstraints xsi:type="elconstraints:TargetGroupSizeConstraint"
           id="_sz_emb" entityName="embedWorkerSize" minSize="1" maxSize="40"/>
     </groups>

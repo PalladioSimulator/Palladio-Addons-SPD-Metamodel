@@ -28,8 +28,10 @@
 <elasticity:ElasticityViewpoint ... entityName="InfrastructureSPD">
   <scalableArchitecture>
     <groups id="_tg_infra" entityName="AppASG" cardinalitySemantics="INFRASTRUCTURE_POOL">
-      <binding xsi:type="scalable:ResourceContainerTemplateBinding"
-          unitResourceContainerRef="default.resourceenvironment#_rc_app"/>
+      <patternApplication definition="../../catalog/pcm-well-known.elasticitycatalog#_pd_infraPool">
+        <roleFillings role="../../catalog/pcm-well-known.elasticitycatalog#_rt_infra_unit"
+            elementRef="default.resourceenvironment#_rc_app" elementKind="RESOURCE_CONTAINER"/>
+      </patternApplication>
     </groups>
   </scalableArchitecture>
   <policySet>
@@ -51,7 +53,7 @@
 | SPD concept | Elasticity concept |
 |-------------|--------------------|
 | `SPD` | `ElasticityViewpoint` (+ split plant/controller) |
-| `ElasticInfrastructure` | `ScalableGroup` + `INFRASTRUCTURE_POOL` + `ResourceContainerTemplateBinding` |
+| `ElasticInfrastructure` | `ScalableGroup` + `INFRASTRUCTURE_POOL` + `PatternApplication` → catalog `_pd_infraPool` |
 | `ScalingPolicy` | `ElasticityPolicy` + `ReactiveRuleProcedure` |
 | `CPUUtilization` | `ObservationSpec(metric=CPU_UTILIZATION)` |
 | `StepAdjustment` | `StepAction` |
@@ -102,10 +104,13 @@ LB wiring lived only in the **semantic** model (`ServiceGroupCfg.loadBalancingAs
 
 ```xml
 <groups cardinalitySemantics="HOMOGENEOUS_REPLICA">
-  <binding xsi:type="scalable:AssemblyReplicaBinding" unitAssemblyRef="...#_assembly"/>
-  <enactmentHints xsi:type="scalable:LoadBalancerHint"
-      loadBalancingAssemblyRef="...#_assembly_lb"/>
+  <patternApplication definition="../../catalog/pcm-well-known.elasticitycatalog#_pd_assemblyReplica">
+    <roleFillings role="../../catalog/pcm-well-known.elasticitycatalog#_rt_replica_unit"
+        elementRef="...#_assembly" elementKind="ASSEMBLY_CONTEXT"/>
+    <roleFillings role="../../catalog/pcm-well-known.elasticitycatalog#_rt_replica_lb"
+        elementRef="...#_assembly_lb" elementKind="ASSEMBLY_CONTEXT"/>
+  </patternApplication>
 </groups>
 ```
 
-Design-time model can carry enactment hints; semantic runtime still tracks live `elements[*]`.
+LB is an optional catalog role (not a separate hint). Enactment/analysis/composition live in the pattern sidecar.

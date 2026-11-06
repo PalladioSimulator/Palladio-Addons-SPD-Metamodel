@@ -10,12 +10,16 @@
     xmlns:actions="http://palladiosimulator.org/Elasticity/Actions/2.0"
     xmlns:learning="http://palladiosimulator.org/Elasticity/Learning/2.0"
     xmlns:elconstraints="http://palladiosimulator.org/Elasticity/Constraints/2.0"
-    xsi:schemaLocation="http://palladiosimulator.org/Elasticity/2.0 ../model/Elasticity.ecore"
+    xsi:schemaLocation="http://palladiosimulator.org/Elasticity/2.0 ../../model/Elasticity.ecore"
     id="_ev_rl" entityName="LearningServiceElasticity">
   <scalableArchitecture id="_sa" entityName="ScalableArchitecture">
     <groups id="_svc" entityName="ProcessingService" cardinalitySemantics="HOMOGENEOUS_REPLICA">
-      <binding xsi:type="scalable:AssemblyReplicaBinding" unitAssemblyRef="default.system#_assembly_processing"/>
-      <enactmentHints xsi:type="scalable:LoadBalancerHint" loadBalancingAssemblyRef="default.system#_assembly_lb"/>
+      <patternApplication definition="../../catalog/pcm-well-known.elasticitycatalog#_pd_assemblyReplica">
+        <roleFillings role="../../catalog/pcm-well-known.elasticitycatalog#_rt_replica_unit"
+            elementRef="default.system#_assembly_processing" elementKind="ASSEMBLY_CONTEXT"/>
+        <roleFillings role="../../catalog/pcm-well-known.elasticitycatalog#_rt_replica_lb"
+            elementRef="default.system#_assembly_lb" elementKind="ASSEMBLY_CONTEXT"/>
+      </patternApplication>
       <groupConstraints xsi:type="elconstraints:TargetGroupSizeConstraint"
           id="_sz" entityName="size" minSize="1" maxSize="8"/>
     </groups>

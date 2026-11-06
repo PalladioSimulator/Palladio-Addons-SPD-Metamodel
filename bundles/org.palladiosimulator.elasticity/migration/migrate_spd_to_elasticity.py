@@ -138,30 +138,47 @@ def migrate_target(tg: ET.Element, index: int) -> dict:
         "constraints": [],
         "hints": [],
     }
+    # Catalog fragment ids from catalog/pcm-well-known.elasticitycatalog
     if kind == "ElasticInfrastructure":
         group["cardinalitySemantics"] = "INFRASTRUCTURE_POOL"
-        group["binding"] = {
-            "type": "ResourceContainerTemplateBinding",
-            "unitResourceContainerRef": attr(tg, "unit", default="UNKNOWN_RC"),
-        }
+        group["patternDef"] = "_pd_infraPool"
+        group["fillings"] = [
+            {
+                "role": "_rt_infra_unit",
+                "elementRef": attr(tg, "unit", default="UNKNOWN_RC"),
+                "elementKind": "RESOURCE_CONTAINER",
+            }
+        ]
     elif kind == "ServiceGroup":
         group["cardinalitySemantics"] = "HOMOGENEOUS_REPLICA"
-        group["binding"] = {
-            "type": "AssemblyReplicaBinding",
-            "unitAssemblyRef": attr(tg, "unitAssembly", default="UNKNOWN_ASSEMBLY"),
-        }
+        group["patternDef"] = "_pd_assemblyReplica"
+        group["fillings"] = [
+            {
+                "role": "_rt_replica_unit",
+                "elementRef": attr(tg, "unitAssembly", default="UNKNOWN_ASSEMBLY"),
+                "elementKind": "ASSEMBLY_CONTEXT",
+            }
+        ]
     elif kind == "CompetingConsumersGroup":
         group["cardinalitySemantics"] = "CONSUMER_POOL"
-        group["binding"] = {
-            "type": "CompetingConsumerBinding",
-            "unitAssemblyRef": attr(tg, "unitAssembly", default="UNKNOWN_ASSEMBLY"),
-        }
+        group["patternDef"] = "_pd_competingConsumer"
+        group["fillings"] = [
+            {
+                "role": "_rt_cc_unit",
+                "elementRef": attr(tg, "unitAssembly", default="UNKNOWN_ASSEMBLY"),
+                "elementKind": "ASSEMBLY_CONTEXT",
+            }
+        ]
     else:
         group["cardinalitySemantics"] = "CUSTOM"
-        group["binding"] = {
-            "type": "AssemblyReplicaBinding",
-            "unitAssemblyRef": "UNKNOWN",
-        }
+        group["patternDef"] = "_pd_assemblyReplica"
+        group["fillings"] = [
+            {
+                "role": "_rt_replica_unit",
+                "elementRef": "UNKNOWN",
+                "elementKind": "ASSEMBLY_CONTEXT",
+            }
+        ]
 
     for c in tg:
         if local(c.tag) != "targetConstraints":
@@ -284,10 +301,14 @@ def escape(s: str) -> str:
     )
 
 
+CATALOG = "../../catalog/pcm-well-known.elasticitycatalog"
+
+
 def render(model: dict) -> str:
     lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
         "<!-- Migrated from SPD 1.0 by migrate_spd_to_elasticity.py -->",
+        "<!-- PatternDefinitions come from the shipped PCM catalog (SPMS-style application). -->",
         '<elasticity:ElasticityViewpoint xmi:version="2.0"',
         '    xmlns:xmi="http://www.omg.org/XMI"',
         '    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"',
@@ -306,23 +327,17 @@ def render(model: dict) -> str:
             f'    <groups id="{escape(g["id"])}" entityName="{escape(g["entityName"])}" '
             f'cardinalitySemantics="{g["cardinalitySemantics"]}">'
         )
-        b = g["binding"]
-        bt = b["type"]
-        if bt == "ResourceContainerTemplateBinding":
+        lines.append(
+            f'      <patternApplication definition="{CATALOG}#{g["patternDef"]}">'
+        )
+        for filling in g.get("fillings", []):
+            kind = filling.get("elementKind")
+            kind_attr = f' elementKind="{kind}"' if kind else ""
             lines.append(
-                f'      <binding xsi:type="scalable:ResourceContainerTemplateBinding" '
-                f'unitResourceContainerRef="{escape(b["unitResourceContainerRef"])}"/>'
+                f'        <roleFillings role="{CATALOG}#{filling["role"]}" '
+                f'elementRef="{escape(filling["elementRef"])}"{kind_attr}/>'
             )
-        elif bt == "CompetingConsumerBinding":
-            lines.append(
-                f'      <binding xsi:type="scalable:CompetingConsumerBinding" '
-                f'unitAssemblyRef="{escape(b["unitAssemblyRef"])}"/>'
-            )
-        else:
-            lines.append(
-                f'      <binding xsi:type="scalable:AssemblyReplicaBinding" '
-                f'unitAssemblyRef="{escape(b["unitAssemblyRef"])}"/>'
-            )
+        lines.append("      </patternApplication>")
         for c in g["constraints"]:
             if c["type"] == "TargetGroupSizeConstraint":
                 lines.append(

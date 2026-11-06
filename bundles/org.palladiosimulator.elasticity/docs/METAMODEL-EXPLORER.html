@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Elasticity 2.0 — Metamodel explorer</title>
+<style>
+  :root {
+    --bg: #e8ecf1;
+    --panel: #ffffff;
+    --border: #d0d7de;
+    --text: #1f2328;
+    --muted: #5b6b7c;
+    --accent: #0969da;
+    --spd: #8250df;
+    --el: #1a7f37;
+    --spd-bg: #fbefff;
+    --el-bg: #ddf4ff;
+    --pin: #cf222e;
+    --canvas: #f4f6f8;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: grid;
+    grid-template-rows: auto 1fr;
+    overflow: hidden;
+  }
+  header {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 8px 14px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    z-index: 20;
+  }
+  header h1 { margin: 0; font-size: 0.95rem; flex: 1; min-width: 10rem; }
+  header .hint { font-size: 0.75rem; color: var(--muted); }
+  header a, header button {
+    border: 1px solid var(--border); background: #f6f8fa; border-radius: 8px;
+    padding: 6px 11px; font: inherit; font-size: 0.8rem; cursor: pointer;
+    color: inherit; text-decoration: none;
+  }
+  header button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  header button:disabled { opacity: 0.45; cursor: default; }
+
+  .stage {
+    display: grid;
+    grid-template-columns: 1fr minmax(300px, 380px);
+    min-height: 0;
+  }
+  @media (max-width: 860px) {
+    .stage { grid-template-columns: 1fr; grid-template-rows: 1fr minmax(220px, 40vh); }
+  }
+
+  .canvas-wrap {
+    position: relative;
+    background: var(--canvas);
+    overflow: hidden;
+    min-height: 0;
+  }
+  .canvas-toolbar {
+    position: absolute; top: 10px; left: 10px; z-index: 5;
+    display: flex; gap: 6px; flex-wrap: wrap;
+  }
+  .canvas-toolbar button {
+    border: 1px solid var(--border); background: var(--panel); border-radius: 8px;
+    padding: 5px 9px; font: inherit; font-size: 0.75rem; cursor: pointer;
+  }
+  .viewport {
+    width: 100%; height: 100%;
+    overflow: auto;
+    cursor: grab;
+  }
+  .viewport.dragging { cursor: grabbing; }
+  .scene {
+    width: 1280px; height: 820px;
+    margin: 24px auto;
+    position: relative;
+    transform-origin: 0 0;
+  }
+  .scene svg { width: 100%; height: 100%; display: block; }
+
+  /* SVG region styles */
+  .pkg { fill: #fff; stroke: var(--border); stroke-width: 1.5; }
+  .pkg-title { font: 700 13px "IBM Plex Sans", sans-serif; fill: var(--muted); letter-spacing: 0.04em; }
+  .cls { fill: #f6f8fa; stroke: #8b949e; stroke-width: 1.2; cursor: pointer; transition: fill .15s, stroke .15s; }
+  .cls:hover, .cls.active { fill: #ddf4ff; stroke: var(--accent); stroke-width: 2; }
+  .cls-name { font: 600 13px "IBM Plex Sans", sans-serif; fill: var(--text); pointer-events: none; }
+  .cls-attr { font: 11px "IBM Plex Mono", ui-monospace, monospace; fill: #57606a; pointer-events: none; }
+  .edge { stroke: #57606a; stroke-width: 1.4; fill: none; marker-end: url(#arrow); }
+  .edge-ref { stroke-dasharray: 5 4; }
+  .edge-label { font: 10px "IBM Plex Sans", sans-serif; fill: var(--muted); }
+
+  .pin {
+    cursor: pointer;
+  }
+  .pin circle {
+    fill: var(--pin); stroke: #fff; stroke-width: 2;
+    filter: drop-shadow(0 1px 2px rgba(0,0,0,.25));
+  }
+  .pin text {
+    fill: #fff; font: 700 11px "IBM Plex Sans", sans-serif;
+    text-anchor: middle; dominant-baseline: central; pointer-events: none;
+  }
+  .pin.active circle { fill: var(--accent); }
+  .pin:hover circle { fill: #a40e26; }
+  .pin.active:hover circle { fill: var(--accent); }
+
+  .halo {
+    fill: none; stroke: var(--accent); stroke-width: 2.5;
+    stroke-dasharray: 4 3; opacity: 0; pointer-events: none;
+  }
+  .halo.show { opacity: 0.9; animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse {
+    0%, 100% { opacity: 0.55; }
+    50% { opacity: 1; }
+  }
+
+  .panel {
+    background: var(--panel);
+    border-left: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    min-height: 0; overflow: hidden;
+  }
+  @media (max-width: 860px) {
+    .panel { border-left: none; border-top: 1px solid var(--border); }
+  }
+  .panel-nav {
+    display: flex; gap: 6px; align-items: center; flex-wrap: wrap;
+    padding: 10px 12px; border-bottom: 1px solid var(--border);
+  }
+  .panel-nav .idx {
+    font-size: 0.78rem; color: var(--muted); margin-right: auto;
+  }
+  .chips {
+    display: flex; gap: 5px; flex-wrap: wrap;
+    padding: 8px 12px; border-bottom: 1px solid var(--border);
+    max-height: 72px; overflow: auto;
+  }
+  .chips button {
+    border: 1px solid var(--border); background: #f6f8fa; border-radius: 999px;
+    padding: 3px 9px; font: inherit; font-size: 0.72rem; cursor: pointer; color: var(--muted);
+  }
+  .chips button.active {
+    background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600;
+  }
+  .panel-body {
+    flex: 1; overflow: auto; padding: 14px 16px 20px;
+  }
+  .panel-body h2 {
+    margin: 0 0 4px; font-size: 1.15rem;
+  }
+  .panel-body .where {
+    font-size: 0.78rem; color: var(--muted); margin: 0 0 12px;
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+  }
+  .compare {
+    display: grid; gap: 8px; margin-bottom: 12px;
+  }
+  .box {
+    border-radius: 10px; padding: 10px 12px; font-size: 0.86rem; line-height: 1.4;
+  }
+  .box strong {
+    display: block; font-size: 0.7rem; text-transform: uppercase;
+    letter-spacing: .04em; margin-bottom: 4px;
+  }
+  .box.before { background: var(--spd-bg); border: 1px solid #e6d5f7; }
+  .box.before strong { color: var(--spd); }
+  .box.after { background: var(--el-bg); border: 1px solid #b6e3ff; }
+  .box.after strong { color: var(--accent); }
+  .panel-body p.note {
+    margin: 0; font-size: 0.88rem; color: var(--text); line-height: 1.45;
+  }
+  .panel-body ul {
+    margin: 10px 0 0; padding-left: 1.1rem; font-size: 0.85rem; color: var(--muted);
+  }
+  .empty {
+    color: var(--muted); font-size: 0.9rem; line-height: 1.45; padding: 8px 0;
+  }
+  kbd {
+    font: 0.72rem ui-monospace, Menlo, monospace; background: #f6f8fa;
+    border: 1px solid var(--border); border-radius: 4px; padding: 1px 5px;
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Elasticity 2.0 — Metamodel explorer</h1>
+  <span class="hint">Click pins or classes · <kbd>←</kbd> <kbd>→</kbd> callouts · <kbd>Esc</kbd> clear · drag to pan</span>
+  <button type="button" id="prev">← Prev</button>
+  <button type="button" id="next" class="primary">Next →</button>
+  <a href="METAMODEL-CHANGES-SLIDES.html">Slides</a>
+  <a href="SPD-TO-ELASTICITY.html">SPD → Elasticity</a>
+  <a href="METAMODEL-DESIGN-QUESTIONNAIRE.html">Questionnaire</a>
+</header>
+
+<div class="stage">
+  <div class="canvas-wrap">
+    <div class="canvas-toolbar">
+      <button type="button" id="zoomOut" title="Zoom out">−</button>
+      <button type="button" id="zoomReset" title="Reset zoom">100%</button>
+      <button type="button" id="zoomIn" title="Zoom in">+</button>
+      <button type="button" id="fit">Fit</button>
+    </div>
+    <div class="viewport" id="viewport">
+      <div class="scene" id="scene">
+        <svg viewBox="0 0 1280 820" xmlns="http://www.w3.org/2000/svg" aria-label="Elasticity 2.0 metamodel">
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#57606a"/>
+            </marker>
+          </defs>
+
+          <!-- Package: Viewpoint -->
+          <rect class="pkg" x="40" y="30" width="360" height="200" rx="12"/>
+          <text class="pkg-title" x="56" y="52">VIEWPOINT</text>
+          <rect class="cls" data-id="viewpoint" x="60" y="68" width="320" height="70" rx="8"/>
+          <text class="cls-name" x="76" y="92">ElasticityViewpoint</text>
+          <text class="cls-attr" x="76" y="112">scalableArchitecture · policySet</text>
+          <text class="cls-attr" x="76" y="128">localCatalog?</text>
+          <rect class="halo" data-halo="viewpoint" x="56" y="64" width="328" height="78" rx="10"/>
+
+          <rect class="cls" data-id="localCatalog" x="60" y="152" width="150" height="58" rx="8"/>
+          <text class="cls-name" x="72" y="176">localCatalog</text>
+          <text class="cls-attr" x="72" y="194">research defs</text>
+          <rect class="halo" data-halo="localCatalog" x="56" y="148" width="158" height="66" rx="10"/>
+
+          <!-- Package: Scalable -->
+          <rect class="pkg" x="40" y="260" width="520" height="520" rx="12"/>
+          <text class="pkg-title" x="56" y="282">SCALABLE ARCHITECTURE</text>
+
+          <rect class="cls" data-id="scalableArch" x="60" y="300" width="200" height="56" rx="8"/>
+          <text class="cls-name" x="76" y="324">ScalableArchitecture</text>
+          <text class="cls-attr" x="76" y="342">groups *</text>
+          <rect class="halo" data-halo="scalableArch" x="56" y="296" width="208" height="64" rx="10"/>
+
+          <rect class="cls" data-id="group" x="60" y="390" width="240" height="88" rx="8"/>
+          <text class="cls-name" x="76" y="414">ScalableGroup</text>
+          <text class="cls-attr" x="76" y="434">cardinalitySemantics</text>
+          <text class="cls-attr" x="76" y="450">patternApplication</text>
+          <text class="cls-attr" x="76" y="466">groupConstraints *</text>
+          <rect class="halo" data-halo="group" x="56" y="386" width="248" height="96" rx="10"/>
+
+          <rect class="cls" data-id="cardinality" x="320" y="390" width="200" height="72" rx="8"/>
+          <text class="cls-name" x="336" y="414">CardinalityKind</text>
+          <text class="cls-attr" x="336" y="432">INFRASTRUCTURE_POOL</text>
+          <text class="cls-attr" x="336" y="448">HOMOGENEOUS_REPLICA …</text>
+          <rect class="halo" data-halo="cardinality" x="316" y="386" width="208" height="80" rx="10"/>
+
+          <rect class="cls" data-id="application" x="60" y="520" width="220" height="72" rx="8"/>
+          <text class="cls-name" x="76" y="544">PatternApplication</text>
+          <text class="cls-attr" x="76" y="564">definition →</text>
+          <text class="cls-attr" x="76" y="580">roleFillings *</text>
+          <rect class="halo" data-halo="application" x="56" y="516" width="228" height="80" rx="10"/>
+
+          <rect class="cls" data-id="filling" x="300" y="520" width="200" height="72" rx="8"/>
+          <text class="cls-name" x="316" y="544">RoleFilling</text>
+          <text class="cls-attr" x="316" y="564">role → RoleType</text>
+          <text class="cls-attr" x="316" y="580">elementRef</text>
+          <rect class="halo" data-halo="filling" x="296" y="516" width="208" height="80" rx="10"/>
+
+          <rect class="cls" data-id="constraints" x="60" y="640" width="200" height="56" rx="8"/>
+          <text class="cls-name" x="76" y="664">GroupConstraint</text>
+          <text class="cls-attr" x="76" y="682">size · thrashing …</text>
+          <rect class="halo" data-halo="constraints" x="56" y="636" width="208" height="64" rx="10"/>
+
+          <!-- Package: Catalog -->
+          <rect class="pkg" x="600" y="30" width="400" height="420" rx="12"/>
+          <text class="pkg-title" x="616" y="52">PATTERN CATALOG (thin)</text>
+
+          <rect class="cls" data-id="catalog" x="620" y="70" width="200" height="56" rx="8"/>
+          <text class="cls-name" x="636" y="94">PatternCatalog</text>
+          <text class="cls-attr" x="636" y="112">definitions *</text>
+          <rect class="halo" data-halo="catalog" x="616" y="66" width="208" height="64" rx="10"/>
+
+          <rect class="cls" data-id="definition" x="620" y="160" width="280" height="100" rx="8"/>
+          <text class="cls-name" x="636" y="184">PatternDefinition</text>
+          <text class="cls-attr" x="636" y="204">patternId</text>
+          <text class="cls-attr" x="636" y="220">defaultCardinalitySemantics</text>
+          <text class="cls-attr" x="636" y="236">specRef · roles *</text>
+          <rect class="halo" data-halo="definition" x="616" y="156" width="288" height="108" rx="10"/>
+
+          <rect class="cls" data-id="roleType" x="620" y="300" width="240" height="72" rx="8"/>
+          <text class="cls-name" x="636" y="324">RoleType</text>
+          <text class="cls-attr" x="636" y="344">name · elementKind</text>
+          <text class="cls-attr" x="636" y="360">required (unit, LB, broker…)</text>
+          <rect class="halo" data-halo="roleType" x="616" y="296" width="248" height="80" rx="10"/>
+
+          <!-- Sidecar -->
+          <rect class="pkg" x="600" y="480" width="400" height="200" rx="12" stroke-dasharray="6 4"/>
+          <text class="pkg-title" x="616" y="502">SIDECAR (not Ecore)</text>
+          <rect class="cls" data-id="spec" x="620" y="520" width="340" height="120" rx="8"/>
+          <text class="cls-name" x="636" y="548">*.patternspec.md</text>
+          <text class="cls-attr" x="636" y="568">structure · enactment</text>
+          <text class="cls-attr" x="636" y="584">analysis completion</text>
+          <text class="cls-attr" x="636" y="600">composition provides/assumes/…</text>
+          <rect class="halo" data-halo="spec" x="616" y="516" width="348" height="128" rx="10"/>
+
+          <!-- Policies -->
+          <rect class="pkg" x="1040" y="30" width="200" height="450" rx="12"/>
+          <text class="pkg-title" x="1056" y="52">POLICIES</text>
+          <rect class="cls" data-id="policySet" x="1056" y="70" width="168" height="50" rx="8"/>
+          <text class="cls-name" x="1068" y="92">PolicySet</text>
+          <text class="cls-attr" x="1068" y="108">policies *</text>
+          <rect class="halo" data-halo="policySet" x="1052" y="66" width="176" height="58" rx="10"/>
+
+          <rect class="cls" data-id="policy" x="1056" y="150" width="168" height="72" rx="8"/>
+          <text class="cls-name" x="1068" y="174">ElasticityPolicy</text>
+          <text class="cls-attr" x="1068" y="194">target → group</text>
+          <text class="cls-attr" x="1068" y="210">decision</text>
+          <rect class="halo" data-halo="policy" x="1052" y="146" width="176" height="80" rx="10"/>
+
+          <rect class="cls" data-id="decision" x="1056" y="250" width="168" height="110" rx="8"/>
+          <text class="cls-name" x="1068" y="274">DecisionProcedure</text>
+          <text class="cls-attr" x="1068" y="294">Reactive</text>
+          <text class="cls-attr" x="1068" y="310">Learning</text>
+          <text class="cls-attr" x="1068" y="326">Scheduled</text>
+          <text class="cls-attr" x="1068" y="342">Composite</text>
+          <rect class="halo" data-halo="decision" x="1052" y="246" width="176" height="118" rx="10"/>
+
+          <rect class="cls" data-id="obs" x="1056" y="390" width="168" height="56" rx="8"/>
+          <text class="cls-name" x="1068" y="414">Observations</text>
+          <text class="cls-attr" x="1068" y="432">Actions · Rewards</text>
+          <rect class="halo" data-halo="obs" x="1052" y="386" width="176" height="64" rx="10"/>
+
+          <!-- Edges -->
+          <path class="edge" d="M220 138 L220 300"/>
+          <path class="edge" d="M160 356 L160 390"/>
+          <path class="edge" d="M300 434 L320 426"/>
+          <path class="edge" d="M160 478 L160 520"/>
+          <path class="edge" d="M160 592 L160 640"/>
+          <path class="edge" d="M280 556 L300 556"/>
+          <path class="edge edge-ref" d="M280 540 L620 210"/>
+          <text class="edge-label" x="420" y="360">definition</text>
+          <path class="edge" d="M720 126 L760 160"/>
+          <path class="edge" d="M760 260 L740 300"/>
+          <path class="edge edge-ref" d="M760 400 L790 520"/>
+          <text class="edge-label" x="770" y="460">specRef</text>
+          <path class="edge" d="M400 103 L1056 95"/>
+          <path class="edge edge-ref" d="M1140 222 L300 434"/>
+          <text class="edge-label" x="900" y="300">target</text>
+          <path class="edge" d="M210 210 L620 98"/>
+          <text class="edge-label" x="380" y="88">or shipped catalog</text>
+          <path class="edge" d="M1140 360 L1140 390"/>
+
+          <!-- Callout pins -->
+          <g class="pin" data-callout="0" transform="translate(380,78)"><circle r="12"/><text>1</text></g>
+          <g class="pin" data-callout="1" transform="translate(290,400)"><circle r="12"/><text>2</text></g>
+          <g class="pin" data-callout="2" transform="translate(510,400)"><circle r="12"/><text>3</text></g>
+          <g class="pin" data-callout="3" transform="translate(890,170)"><circle r="12"/><text>4</text></g>
+          <g class="pin" data-callout="4" transform="translate(270,530)"><circle r="12"/><text>5</text></g>
+          <g class="pin" data-callout="5" transform="translate(950,530)"><circle r="12"/><text>6</text></g>
+          <g class="pin" data-callout="6" transform="translate(1220,160)"><circle r="12"/><text>7</text></g>
+          <g class="pin" data-callout="7" transform="translate(1220,270)"><circle r="12"/><text>8</text></g>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <aside class="panel">
+    <div class="panel-nav">
+      <span class="idx" id="idx">Select a callout</span>
+      <button type="button" id="clear">Clear</button>
+    </div>
+    <div class="chips" id="chips"></div>
+    <div class="panel-body" id="body">
+      <p class="empty">
+        Click a numbered pin on the diagram (or a class box) to see what changed versus SPD 1.0.
+        Use <kbd>←</kbd> / <kbd>→</kbd> to walk the tour.
+      </p>
+    </div>
+  </aside>
+</div>
+
+<script>
+const CALLOUTS = [
+  {
+    id: 'viewpoint',
+    title: 'ElasticityViewpoint',
+    where: 'root · replaces SPD',
+    targets: ['viewpoint'],
+    before: 'Single SPD root owns both targetGroups and scalingPolicies in one bag.',
+    after: 'Viewpoint splits plant (ScalableArchitecture) from controllers (policySet). Optional localCatalog for research patterns.',
+    note: 'Same unit of analysis as SPD, but with a clear architecture vs policy boundary.',
+    bullets: ['Migration: SPD → ElasticityViewpoint', 'Policies only reference groups; they do not own PCM topology']
+  },
+  {
+    id: 'group',
+    title: 'ScalableGroup',
+    where: 'scalable · one management set',
+    targets: ['group', 'scalableArch'],
+    before: 'Three target EClasses: ElasticInfrastructure, ServiceGroup, CompetingConsumersGroup — pattern baked into the type.',
+    after: 'One ScalableGroup. Pattern identity comes from PatternApplication → catalog definition, not from subclassing.',
+    note: 'Same abstraction for reactive and learning policies; mixed patterns allowed in one viewpoint (profile-gated).',
+    bullets: ['Contains cardinalitySemantics + patternApplication + constraints', 'No more target-subclass XOR']
+  },
+  {
+    id: 'cardinality',
+    title: 'CardinalityKind',
+    where: 'what N means',
+    targets: ['cardinality', 'group'],
+    before: 'Implicit in the target subclass (infra vs service vs consumer).',
+    after: 'Explicit enum: INFRASTRUCTURE_POOL (hosts), HOMOGENEOUS_REPLICA (assemblies), CONSUMER_POOL (workers), CUSTOM.',
+    note: 'Cardinality = pool size N (how many live units). Not CPU count on one machine — how many members in the scalable set.',
+    bullets: ['INFRASTRUCTURE_POOL → # resource containers', 'Handler + sidecar know how ΔN mutates PCM']
+  },
+  {
+    id: 'definition',
+    title: 'PatternDefinition + RoleType',
+    where: 'catalog · ontological types',
+    targets: ['definition', 'roleType', 'catalog'],
+    before: 'Binding subclasses + semantic-only LB/broker wiring. Or free-form patternId strings restated per model.',
+    after: 'Pre-instantiated catalog: RoleTypes for all participants (unit, loadBalancer, linkingResource, broker…). Thin Ecore only.',
+    note: 'SPMS-style definition vs instance. Shipped file: pcm-well-known.elasticitycatalog.',
+    bullets: ['No Hint* EClasses — former hints are optional roles', 'Research patterns → localCatalog, same shape']
+  },
+  {
+    id: 'application',
+    title: 'PatternApplication + RoleFilling',
+    where: 'group · ontological instances',
+    targets: ['application', 'filling'],
+    before: 'Attributes on EI/Service/CCG (unit, unitAssembly, …) plus semantic model for LB/linking/broker.',
+    after: 'Group applies a definition and fills roles with elementRefs. One application holds unit and LB together.',
+    note: 'Ontological instance-of via definition reference (same linguistic Ecore level).',
+    bullets: ['Required roles must be filled (OCL)', 'Cross-resource href into the shipped catalog']
+  },
+  {
+    id: 'spec',
+    title: 'Pattern spec sidecar',
+    where: 'catalog/specs · not in Ecore',
+    targets: ['spec', 'definition'],
+    before: 'Behaviour hard-coded in QVTo per EClass; analysis knowledge not reusable as a first-class artifact.',
+    after: 'specRef → *.patternspec.md: structure, enactment, analysis completion, composition (provides/assumes/uses/conflicts).',
+    note: 'Practical Architectural-Templates split: thin language, rich completions — without EMF profiles.',
+    bullets: ['Composable joint analysis declared here', 'PatternHandler implements enactment contract']
+  },
+  {
+    id: 'policy',
+    title: 'ElasticityPolicy',
+    where: 'policies · controller',
+    targets: ['policy', 'policySet'],
+    before: 'ScalingPolicy always required trigger + adjustmentType on the same object.',
+    after: 'Policy = target group + DecisionProcedure + policyConstraints. Shape no longer forces reactive-only.',
+    note: 'Shared MAPE pipeline: observe → decide → filter → enact → (learn).',
+    bullets: ['target → ScalableGroup', 'Cooldown / interval stay as policyConstraints']
+  },
+  {
+    id: 'decision',
+    title: 'DecisionProcedure',
+    where: 'pluggable control law',
+    targets: ['decision', 'obs', 'policy'],
+    before: 'Only SimpleFireOn* + AdjustmentType. Learning lived in a sibling fork (ModelBasedScalingPolicy).',
+    after: 'Subtypes: ReactiveRuleProcedure, LearningProcedure, ScheduledProcedure, CompositeProcedure.',
+    note: 'Observations / actions / rewards are open catalogs (enums + CUSTOM), not closed stimulus EClasses.',
+    bullets: ['Fuzzy Q-Learning is first-class', 'Stimulus hierarchy → ObservationSpec.metric']
+  }
+];
+
+let current = -1;
+let scale = 1;
+const scene = document.getElementById('scene');
+const viewport = document.getElementById('viewport');
+const body = document.getElementById('body');
+const idxEl = document.getElementById('idx');
+const chips = document.getElementById('chips');
+
+CALLOUTS.forEach((c, i) => {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = `${i + 1}. ${c.title.split(' ')[0]}`;
+  b.dataset.i = String(i);
+  b.addEventListener('click', () => select(i));
+  chips.appendChild(b);
+});
+
+function select(i) {
+  current = i;
+  const c = CALLOUTS[i];
+  document.querySelectorAll('.pin').forEach((p) => {
+    p.classList.toggle('active', Number(p.dataset.callout) === i);
+  });
+  document.querySelectorAll('.cls').forEach((el) => {
+    el.classList.toggle('active', c.targets.includes(el.dataset.id));
+  });
+  document.querySelectorAll('.halo').forEach((h) => {
+    h.classList.toggle('show', c.targets.includes(h.dataset.halo));
+  });
+  chips.querySelectorAll('button').forEach((b, j) => b.classList.toggle('active', j === i));
+  idxEl.textContent = `Callout ${i + 1} / ${CALLOUTS.length}`;
+  body.innerHTML = `
+    <h2>${escapeHtml(c.title)}</h2>
+    <p class="where">${escapeHtml(c.where)}</p>
+    <div class="compare">
+      <div class="box before"><strong>Before · SPD</strong>${escapeHtml(c.before)}</div>
+      <div class="box after"><strong>After · Elasticity 2.0</strong>${escapeHtml(c.after)}</div>
+    </div>
+    <p class="note">${escapeHtml(c.note)}</p>
+    <ul>${c.bullets.map((x) => `<li>${escapeHtml(x)}</li>`).join('')}</ul>`;
+  history.replaceState(null, '', `#${i + 1}`);
+  document.getElementById('prev').disabled = i <= 0;
+  document.getElementById('next').disabled = i >= CALLOUTS.length - 1;
+}
+
+function clearSel() {
+  current = -1;
+  document.querySelectorAll('.pin, .cls').forEach((el) => el.classList.remove('active'));
+  document.querySelectorAll('.halo').forEach((h) => h.classList.remove('show'));
+  chips.querySelectorAll('button').forEach((b) => b.classList.remove('active'));
+  idxEl.textContent = 'Select a callout';
+  body.innerHTML = `<p class="empty">Click a numbered pin on the diagram (or a class box) to see what changed versus SPD 1.0.
+        Use <kbd>←</kbd> / <kbd>→</kbd> to walk the tour.</p>`;
+  history.replaceState(null, '', location.pathname + location.search);
+  document.getElementById('prev').disabled = true;
+  document.getElementById('next').disabled = false;
+}
+
+function escapeHtml(s) {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function applyZoom() {
+  scene.style.transform = `scale(${scale})`;
+  document.getElementById('zoomReset').textContent = `${Math.round(scale * 100)}%`;
+}
+
+document.querySelectorAll('.pin').forEach((pin) => {
+  pin.addEventListener('click', (e) => {
+    e.stopPropagation();
+    select(Number(pin.dataset.callout));
+  });
+});
+
+document.querySelectorAll('.cls').forEach((el) => {
+  el.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const id = el.dataset.id;
+    const i = CALLOUTS.findIndex((c) => c.targets.includes(id) || c.id === id);
+    if (i >= 0) select(i);
+  });
+});
+
+document.getElementById('prev').addEventListener('click', () => {
+  if (current < 0) select(0);
+  else if (current > 0) select(current - 1);
+});
+document.getElementById('next').addEventListener('click', () => {
+  if (current < 0) select(0);
+  else if (current < CALLOUTS.length - 1) select(current + 1);
+});
+document.getElementById('clear').addEventListener('click', clearSel);
+
+document.getElementById('zoomIn').addEventListener('click', () => { scale = Math.min(1.8, scale + 0.1); applyZoom(); });
+document.getElementById('zoomOut').addEventListener('click', () => { scale = Math.max(0.55, scale - 0.1); applyZoom(); });
+document.getElementById('zoomReset').addEventListener('click', () => { scale = 1; applyZoom(); });
+document.getElementById('fit').addEventListener('click', () => {
+  const vw = viewport.clientWidth - 48;
+  const vh = viewport.clientHeight - 48;
+  scale = Math.min(vw / 1280, vh / 820, 1.2);
+  applyZoom();
+  viewport.scrollLeft = 0;
+  viewport.scrollTop = 0;
+});
+
+// Drag to pan
+let dragging = false, sx = 0, sy = 0, sl = 0, st = 0;
+viewport.addEventListener('mousedown', (e) => {
+  if (e.target.closest('.pin, .cls, button')) return;
+  dragging = true;
+  viewport.classList.add('dragging');
+  sx = e.clientX; sy = e.clientY;
+  sl = viewport.scrollLeft; st = viewport.scrollTop;
+});
+window.addEventListener('mousemove', (e) => {
+  if (!dragging) return;
+  viewport.scrollLeft = sl - (e.clientX - sx);
+  viewport.scrollTop = st - (e.clientY - sy);
+});
+window.addEventListener('mouseup', () => {
+  dragging = false;
+  viewport.classList.remove('dragging');
+});
+
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight' || e.key === 'n') {
+    e.preventDefault();
+    document.getElementById('next').click();
+  } else if (e.key === 'ArrowLeft' || e.key === 'p') {
+    e.preventDefault();
+    document.getElementById('prev').click();
+  } else if (e.key === 'Escape') {
+    clearSel();
+  }
+});
+
+const start = Math.max(0, (parseInt(location.hash.slice(1), 10) || 0) - 1);
+if (location.hash) select(start);
+else clearSel();
+document.getElementById('fit').click();
+</script>
+</body>
+</html>

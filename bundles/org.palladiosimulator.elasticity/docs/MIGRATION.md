@@ -24,10 +24,10 @@ python3 migration/validate_elasticity.py /tmp/InfrastructureSPD.migrated.elastic
 | `SPD` | `ElasticityViewpoint` |
 | `SPD.targetGroups` | `scalableArchitecture.groups` |
 | `SPD.scalingPolicies` | `policySet.policies` |
-| `ElasticInfrastructure` | `ScalableGroup(INFRASTRUCTURE_POOL)` + `ResourceContainerTemplateBinding` |
-| `ServiceGroup` | `ScalableGroup(HOMOGENEOUS_REPLICA)` + `AssemblyReplicaBinding` |
-| `CompetingConsumersGroup` | `ScalableGroup(CONSUMER_POOL)` + `CompetingConsumerBinding` |
-| `unit` / `unitAssembly` | `*Ref` string attributes on binding |
+| `ElasticInfrastructure` | `ScalableGroup(INFRASTRUCTURE_POOL)` + `PatternApplication` → catalog `_pd_infraPool`, fill `_rt_infra_unit` |
+| `ServiceGroup` | `ScalableGroup(HOMOGENEOUS_REPLICA)` + application → `_pd_assemblyReplica`, fill `_rt_replica_unit` |
+| `CompetingConsumersGroup` | `ScalableGroup(CONSUMER_POOL)` + application → `_pd_competingConsumer`, fill `_rt_cc_unit` (+ queue/usage when present) |
+| `unit` / `unitAssembly` | `RoleFilling` for the catalog `unit` RoleType |
 | `ScalingPolicy` | `ElasticityPolicy` + `ReactiveRuleProcedure` |
 | `scalingTrigger` + `adjustmentType` | `decision.trigger` + `decision.effect` |
 | `SimpleFireOnValue` | `ComparisonTrigger` |
@@ -65,4 +65,6 @@ That repo’s `TriggerBasedScalingPolicy` / `ModelBasedScalingPolicy` / `IScalab
 |----------------------|---------------------|
 | `TriggerBasedScalingPolicy` | `ReactiveRuleProcedure` |
 | `ModelBasedScalingPolicy` + `FuzzyQLearningModel` | `LearningProcedure` + `FuzzyQLearning` |
-| `TargetGroup.scalableTarget → IScalable` | `ScalableGroup.binding` (+ optional runtime `IScalable` projection) |
+| `TargetGroup.scalableTarget → IScalable` | `ScalableGroup.patternApplication` (+ optional runtime `IScalable` projection) |
+
+Well-known definitions live in [`catalog/pcm-well-known.elasticitycatalog`](../catalog/pcm-well-known.elasticitycatalog); the migrator emits hrefs into that catalog so SPD examples do not re-author role schemas. Enactment participants formerly only in semantic models (LB, linking, broker) become optional `RoleFilling`s when present; full semantics are in [`catalog/specs/`](../catalog/specs/).

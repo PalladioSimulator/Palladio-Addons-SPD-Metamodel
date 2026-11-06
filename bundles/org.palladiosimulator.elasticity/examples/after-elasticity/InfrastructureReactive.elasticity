@@ -10,12 +10,14 @@
     xmlns:observations="http://palladiosimulator.org/Elasticity/Observations/2.0"
     xmlns:actions="http://palladiosimulator.org/Elasticity/Actions/2.0"
     xmlns:elconstraints="http://palladiosimulator.org/Elasticity/Constraints/2.0"
-    xsi:schemaLocation="http://palladiosimulator.org/Elasticity/2.0 ../model/Elasticity.ecore"
+    xsi:schemaLocation="http://palladiosimulator.org/Elasticity/2.0 ../../model/Elasticity.ecore"
     id="_ev_infra" entityName="InfrastructureSPD">
   <scalableArchitecture id="_sa" entityName="ScalableArchitecture">
     <groups id="_tg_infra" entityName="AppASG" cardinalitySemantics="INFRASTRUCTURE_POOL">
-      <binding xsi:type="scalable:ResourceContainerTemplateBinding"
-          unitResourceContainerRef="default.resourceenvironment#_rc_app"/>
+      <patternApplication definition="../../catalog/pcm-well-known.elasticitycatalog#_pd_infraPool">
+        <roleFillings role="../../catalog/pcm-well-known.elasticitycatalog#_rt_infra_unit"
+            elementRef="default.resourceenvironment#_rc_app" elementKind="RESOURCE_CONTAINER"/>
+      </patternApplication>
       <groupConstraints xsi:type="elconstraints:TargetGroupSizeConstraint"
           id="_sz" entityName="size" minSize="1" maxSize="10"/>
     </groups>

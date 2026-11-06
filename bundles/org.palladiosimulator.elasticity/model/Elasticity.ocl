@@ -18,8 +18,32 @@ inv decisionSet:
   decision.oclIsUndefined() = false
 
 context scalable::ScalableGroup
-inv bindingRequired:
-  binding.oclIsUndefined() = false
+inv applicationRequired:
+  patternApplication.oclIsUndefined() = false
+
+context scalable::PatternDefinition
+inv patternIdSet:
+  patternId <> null and patternId.size() > 0
+
+context scalable::PatternApplication
+inv definitionSet:
+  definition.oclIsUndefined() = false
+
+-- Required RoleTypes of the definition must have a RoleFilling
+inv requiredRolesFilled:
+  definition.roles->select(r | r.required)->forAll(rt |
+    roleFillings->exists(f | f.role = rt))
+
+-- Fillings must reference RoleTypes owned by the chosen definition
+inv fillingsMatchDefinition:
+  roleFillings->forAll(f | definition.roles->includes(f.role))
+
+context scalable::RoleFilling
+inv roleSet:
+  role.oclIsUndefined() = false
+
+inv elementRefSet:
+  elementRef <> null and elementRef.size() > 0
 
 -- At most one size constraint per group (from SPD OCL)
 context scalable::ScalableGroup

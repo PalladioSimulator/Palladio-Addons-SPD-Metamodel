@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Elasticity 2.0 — Metamodel design questionnaire</title>
+<script type="module">
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+  mermaid.initialize({
+    startOnLoad: false,
+    theme: 'base',
+    securityLevel: 'loose',
+    themeVariables: {
+      primaryColor: '#ffffff',
+      primaryTextColor: '#1f2328',
+      primaryBorderColor: '#8b949e',
+      lineColor: '#57606a',
+      secondaryColor: '#f6f8fa',
+      tertiaryColor: '#ddf4ff',
+      fontFamily: 'IBM Plex Sans, Segoe UI, sans-serif',
+      fontSize: '13px'
+    }
+  });
+  window.__mermaid = mermaid;
+  window.__renderMermaid = async function (root) {
+    const nodes = (root || document).querySelectorAll('pre.mermaid:not([data-processed])');
+    if (!nodes.length) return;
+    nodes.forEach((n) => {
+      if (!n.dataset.source) n.dataset.source = n.textContent;
+      else n.textContent = n.dataset.source;
+    });
+    await mermaid.run({ nodes: [...nodes] });
+  };
+  function kick() { if (window.__onMermaidReady) window.__onMermaidReady(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', kick);
+  else kick();
+</script>
+<style>
+  :root {
+    --bg: #f4f6f8;
+    --panel: #fff;
+    --border: #d0d7de;
+    --text: #1f2328;
+    --muted: #5b6b7c;
+    --accent: #0969da;
+    --keep: #1f7a4c;
+    --change: #cf222e;
+    --explore: #9a6700;
+    --undecided: #656d76;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+  }
+  header {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(255,255,255,0.96);
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(8px);
+    padding: 12px 20px 10px;
+  }
+  header h1 { margin: 0 0 4px; font-size: 1.15rem; }
+  header p { margin: 0; color: var(--muted); font-size: 0.85rem; max-width: 56rem; }
+  .bar-row {
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+    margin-top: 10px;
+  }
+  .progress {
+    flex: 1; min-width: 160px; height: 8px; background: #eaeef2; border-radius: 99px; overflow: hidden;
+  }
+  .progress > i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+  .prog-label { font-size: 0.78rem; color: var(--muted); min-width: 7rem; }
+  .bar-row button, .meta-fields button {
+    border: 1px solid var(--border); background: #f6f8fa; border-radius: 8px;
+    padding: 6px 12px; font: inherit; font-size: 0.82rem; cursor: pointer;
+  }
+  .bar-row button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .layout {
+    display: grid;
+    grid-template-columns: 200px 1fr;
+    max-width: 1280px;
+    margin: 0 auto;
+    min-height: calc(100vh - 120px);
+  }
+  @media (max-width: 960px) {
+    .layout { grid-template-columns: 1fr; }
+    nav.toc { position: static !important; border-right: none; border-bottom: 1px solid var(--border); }
+  }
+  nav.toc {
+    position: sticky; top: 110px; align-self: start;
+    padding: 14px 12px; font-size: 0.8rem;
+    border-right: 1px solid var(--border);
+    background: var(--bg);
+    max-height: calc(100vh - 120px); overflow: auto;
+  }
+  nav.toc a {
+    display: block; color: var(--muted); text-decoration: none;
+    padding: 4px 8px; border-radius: 6px; margin-bottom: 2px;
+  }
+  nav.toc a:hover, nav.toc a.active { background: #fff; color: var(--text); }
+  nav.toc a.done::after { content: " ✓"; color: var(--keep); }
+  main { padding: 16px 20px 48px; }
+  .meta-fields {
+    display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 14px; margin-bottom: 16px;
+  }
+  @media (max-width: 700px) { .meta-fields { grid-template-columns: 1fr; } }
+  label.field { display: flex; flex-direction: column; gap: 4px; font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
+  label.field input, label.field select, label.field textarea,
+  .card textarea, .card input[type=text] {
+    font: inherit; font-size: 0.9rem; color: var(--text); text-transform: none; letter-spacing: normal;
+    border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; background: #fff;
+  }
+  .block { margin-bottom: 22px; }
+  .block > h2 {
+    font-size: 1rem; margin: 18px 0 10px; color: var(--accent);
+    position: sticky; top: 108px; background: var(--bg); padding: 6px 0; z-index: 5;
+  }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 0; margin-bottom: 12px;
+    box-shadow: 0 1px 2px rgba(15,23,42,0.04);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
+    overflow: hidden;
+  }
+  @media (max-width: 900px) {
+    .card { grid-template-columns: 1fr; }
+  }
+  .card-body { padding: 14px 16px; }
+  .card-uml {
+    border-left: 1px solid var(--border);
+    background: #f8fafc;
+    padding: 10px 12px 12px;
+    display: flex; flex-direction: column; gap: 6px;
+    min-height: 180px;
+  }
+  @media (max-width: 900px) {
+    .card-uml { border-left: none; border-top: 1px solid var(--border); }
+  }
+  .card-uml .uml-caption {
+    font-size: 0.68rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .04em; color: var(--muted);
+  }
+  .card-uml .mermaid {
+    flex: 1;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px !important;
+    overflow: auto;
+    max-height: 320px;
+  }
+  .card-uml .mermaid svg { max-width: 100%; height: auto; }
+  .card h3 { margin: 0 0 8px; font-size: 0.98rem; }
+  .card .id { font-size: 0.72rem; color: var(--muted); font-weight: 600; letter-spacing: .04em; }
+  .opts { display: grid; gap: 6px; margin: 10px 0; }
+  .opt {
+    display: grid; grid-template-columns: 72px 1fr; gap: 8px;
+    padding: 8px 10px; border-radius: 8px; background: #f6f8fa; font-size: 0.88rem;
+  }
+  .opt .tag {
+    font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em;
+    color: var(--accent); padding-top: 2px;
+  }
+  .opt.current { background: #ddf4ff; }
+  .opt.current .tag { color: #0550ae; }
+  .decisions {
+    display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 8px;
+  }
+  .decisions label {
+    display: inline-flex; align-items: center; gap: 6px;
+    border: 1px solid var(--border); border-radius: 999px; padding: 5px 12px;
+    font-size: 0.82rem; cursor: pointer; background: #fff;
+  }
+  .decisions label:has(input:checked) { border-width: 2px; font-weight: 600; }
+  .decisions label.keep:has(input:checked) { border-color: var(--keep); color: var(--keep); }
+  .decisions label.change:has(input:checked) { border-color: var(--change); color: var(--change); }
+  .decisions label.explore:has(input:checked) { border-color: var(--explore); color: var(--explore); }
+  .decisions label.undecided:has(input:checked) { border-color: var(--undecided); color: var(--undecided); }
+  .decisions input { accent-color: var(--accent); }
+  .alt-pick { margin: 6px 0 8px; display: none; }
+  .alt-pick.show { display: block; }
+  .alt-pick select { max-width: 280px; }
+  .notes-label { font-size: 0.75rem; color: var(--muted); margin-bottom: 4px; }
+  .card textarea { width: 100%; min-height: 64px; resize: vertical; }
+  .overall .row { margin-bottom: 12px; }
+  .overall .row > span { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 6px; }
+  #summary {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 14px 16px; margin-top: 16px; font-size: 0.88rem;
+  }
+  #summary table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+  #summary th, #summary td { border-bottom: 1px solid var(--border); padding: 6px 4px; text-align: left; }
+  .badge {
+    display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 650; color: #fff;
+  }
+  .badge.keep { background: var(--keep); }
+  .badge.change { background: var(--change); }
+  .badge.explore { background: var(--explore); }
+  .badge.undecided { background: var(--undecided); }
+  .toast {
+    position: fixed; bottom: 16px; right: 16px; background: #1f2328; color: #fff;
+    padding: 10px 14px; border-radius: 8px; font-size: 0.85rem; display: none; z-index: 50;
+  }
+  a.doc { color: var(--accent); }
+  footer { color: var(--muted); font-size: 0.78rem; margin-top: 24px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Elasticity 2.0 — Metamodel design questionnaire</h1>
+  <p>
+    Prefer the short briefing first:
+    <a class="doc" href="METAMODEL-CHANGES-SLIDES.html"><strong>Metamodel changes slides</strong></a>.
+    Then review each design choice vs alternatives (UML of the <em>current</em> structure on the right).
+    Answers save in this browser. Also:
+    <a class="doc" href="PATTERN-CATALOG.md">PATTERN-CATALOG</a> ·
+    <a class="doc" href="REDESIGN.md">REDESIGN</a> ·
+    <a class="doc" href="COMPARISON.md">COMPARISON</a> ·
+    <a class="doc" href="QUIRKS-ELASTICITY.md">QUIRKS</a>
+  </p>
+  <div class="bar-row">
+    <div class="progress" title="Answered items"><i id="progBar"></i></div>
+    <span class="prog-label" id="progText">0 / 0</span>
+    <button type="button" id="btnSave">Save now</button>
+    <button type="button" id="btnExportJson">Export JSON</button>
+    <button type="button" id="btnExportMd">Export Markdown</button>
+    <button type="button" id="btnClear">Clear answers</button>
+    <button type="button" class="primary" id="btnSummary">Jump to summary</button>
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="toc" id="toc"></nav>
+  <main>
+    <section class="meta-fields" id="meta">
+      <label class="field">Reviewer
+        <input type="text" id="reviewer" placeholder="Your name"/>
+      </label>
+      <label class="field">Date
+        <input type="date" id="reviewDate"/>
+      </label>
+      <label class="field">Version reviewed
+        <input type="text" id="version" value="Elasticity 2.0 (feature/elasticity-metamodel-v2)"/>
+      </label>
+    </section>
+
+    <div id="items"></div>
+
+    <section class="block overall" id="overall">
+      <h2>0 · Overall verdict</h2>
+      <div class="card">
+        <div class="row">
+          <span>Is Elasticity 2.0 the right successor vs SPD 1.0 + bolt-ons?</span>
+          <div class="decisions" id="overallSuccessor"></div>
+        </div>
+        <div class="row">
+          <span>Priority for next iteration</span>
+          <div class="decisions" id="overallPriority"></div>
+        </div>
+        <div class="row">
+          <span>Free-form overall comment</span>
+          <textarea id="overallComment" placeholder="Optional summary…"></textarea>
+        </div>
+      </div>
+    </section>
+
+    <section id="summary">
+      <h2 style="margin-top:0">Summary</h2>
+      <p class="prog-label" id="summaryIntro">Answer items above to fill this table.</p>
+      <div id="summaryBody"></div>
+    </section>
+
+    <footer>
+      Answers stored under localStorage key <code>elasticity-mm-questionnaire-v4</code> on this machine only.
+    </footer>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const STORAGE_KEY = 'elasticity-mm-questionnaire-v4';
+
+/** Compact UML class diagrams (current structure) per questionnaire item */
+const DIAGRAMS = {
+  A1: `classDiagram
+    class ElasticityViewpoint
+    class ScalableArchitecture
+    class ElasticityPolicySet
+    class PatternCatalog
+    class ScalableGroup
+    class ElasticityPolicy
+    ElasticityViewpoint *-- ScalableArchitecture
+    ElasticityViewpoint *-- ElasticityPolicySet
+    ElasticityViewpoint *-- PatternCatalog : localCatalog
+    ScalableArchitecture *-- ScalableGroup
+    ElasticityPolicySet *-- ElasticityPolicy
+    ElasticityPolicy --> ScalableGroup : target`,
+  A2: `classDiagram
+    class ScalableGroup {
+      +cardinalitySemantics
+    }
+    class PatternApplication
+    class RoleFilling {
+      +elementRef
+    }
+    class PatternDefinition {
+      +specRef
+    }
+    ScalableGroup *-- PatternApplication
+    PatternApplication --> PatternDefinition : definition
+    PatternApplication *-- RoleFilling`,
+  A3: `classDiagram
+    class ScalableArchitecture
+    class InfraGroup
+    class ServiceGroup2
+    class ConsumerGroup
+    ScalableArchitecture *-- InfraGroup : INFRASTRUCTURE_POOL
+    ScalableArchitecture *-- ServiceGroup2 : HOMOGENEOUS_REPLICA
+    ScalableArchitecture *-- ConsumerGroup : CONSUMER_POOL
+    note for ScalableArchitecture "No XOR — mixed groups allowed"`,
+  B1: `classDiagram
+    class RoleFilling {
+      +elementRef String
+      +elementKind
+    }
+    class PCM_Element
+    RoleFilling ..> PCM_Element : string ref
+    note for RoleFilling "Typed PCM overlay still optional"`,
+  B2: `classDiagram
+    class PatternCatalog
+    class PatternDefinition {
+      +patternId
+      +specRef
+    }
+    class RoleType
+    class PatternApplication
+    class RoleFilling
+    class PatternSpec {
+      <<sidecar>>
+    }
+    PatternCatalog *-- PatternDefinition
+    PatternDefinition *-- RoleType
+    PatternDefinition ..> PatternSpec : specRef
+    PatternApplication --> PatternDefinition
+    PatternApplication *-- RoleFilling
+    RoleFilling --> RoleType`,
+  B3: `classDiagram
+    class ScalableGroup {
+      +cardinalitySemantics CardinalityKind
+    }
+    class PatternDefinition {
+      +defaultCardinalitySemantics
+    }
+    class CardinalityKind {
+      <<enumeration>>
+      INFRASTRUCTURE_POOL
+      HOMOGENEOUS_REPLICA
+      CONSUMER_POOL
+      CUSTOM
+    }
+    ScalableGroup --> CardinalityKind
+    PatternDefinition --> CardinalityKind`,
+  B4: `classDiagram
+    class PatternDefinition {
+      +patternId
+    }
+    class PatternHandlerRegistry
+    class InfraPoolHandler
+    class AssemblyReplicaHandler
+    class CompetingConsumerHandler
+    class CustomHandler
+    PatternDefinition ..> PatternHandlerRegistry : patternId
+    PatternHandlerRegistry --> InfraPoolHandler
+    PatternHandlerRegistry --> AssemblyReplicaHandler
+    PatternHandlerRegistry --> CompetingConsumerHandler
+    PatternHandlerRegistry --> CustomHandler`,
+  C1: `classDiagram
+    class ElasticityPolicy
+    class DecisionProcedure
+    class ReactiveRuleProcedure
+    class ScheduledProcedure
+    class LearningProcedure
+    class CompositeProcedure
+    ElasticityPolicy *-- DecisionProcedure : decision
+    DecisionProcedure <|-- ReactiveRuleProcedure
+    DecisionProcedure <|-- ScheduledProcedure
+    DecisionProcedure <|-- LearningProcedure
+    DecisionProcedure <|-- CompositeProcedure`,
+  C2: `classDiagram
+    class ElasticityPolicy
+    class ScalableGroup
+    ElasticityPolicy --> ScalableGroup : target 1
+    note for ElasticityPolicy "Exactly one target per policy"`,
+  C3: `classDiagram
+    class CompositeProcedure {
+      +composition CompositionKind
+    }
+    class DecisionProcedure
+    class CompositionKind {
+      <<enumeration>>
+      PRIORITY
+      AND
+      OR
+    }
+    CompositeProcedure --|> DecisionProcedure
+    CompositeProcedure *-- DecisionProcedure : children
+    CompositeProcedure --> CompositionKind`,
+  C4: `classDiagram
+    class LearningProcedure {
+      +interval
+    }
+    class ObservationSpec
+    class ActionSpace
+    class RewardSpec
+    class LearningHyperParameters
+    class LearningAlgorithm
+    LearningProcedure *-- ObservationSpec : observations
+    LearningProcedure *-- ActionSpace
+    LearningProcedure *-- RewardSpec
+    LearningProcedure *-- LearningHyperParameters
+    LearningProcedure *-- LearningAlgorithm`,
+  C5: `classDiagram
+    class ScheduledProcedure {
+      +interval
+      +offset
+    }
+    class ActionSpec
+    class ElasticityPolicy
+    class IntervalConstraint
+    ScheduledProcedure *-- ActionSpec : effect
+    ElasticityPolicy *-- IntervalConstraint : policyConstraints
+    note for IntervalConstraint "Constraint vs schedule — clarify semantics"`,
+  D1: `classDiagram
+    class ObservationSpec {
+      +metric MetricKind
+      +scope
+      +aggregation
+      +pcmElementRef
+    }
+    class MetricKind {
+      <<enumeration>>
+      CPU_UTILIZATION
+      OPERATION_RESPONSE_TIME
+      QUEUE_LENGTH
+    }
+    class ComparisonTrigger
+    ComparisonTrigger *-- ObservationSpec
+    ObservationSpec --> MetricKind`,
+  D2: `classDiagram
+    class TriggerExpression
+    class ComparisonTrigger
+    class TrendTrigger
+    class ComposedTrigger {
+      +logicalOperator
+    }
+    class LogicalOperator {
+      <<enumeration>>
+      AND
+      OR
+      XOR
+    }
+    TriggerExpression <|-- ComparisonTrigger
+    TriggerExpression <|-- TrendTrigger
+    TriggerExpression <|-- ComposedTrigger
+    ComposedTrigger *-- TriggerExpression : operands
+    ComposedTrigger --> LogicalOperator`,
+  D3: `classDiagram
+    class ActionSpec
+    class StepAction
+    class RelativeAction
+    class AbsoluteAction
+    class ActionSpace
+    class DiscreteStepActionSpace
+    ActionSpec <|-- StepAction
+    ActionSpec <|-- RelativeAction
+    ActionSpec <|-- AbsoluteAction
+    ActionSpace <|-- DiscreteStepActionSpace
+    note for ActionSpec "Reactive effects"
+    note for ActionSpace "Learning action set"`,
+  E1: `classDiagram
+    class ScalableGroup
+    class ElasticityPolicy
+    class GroupConstraint
+    class PolicyConstraint
+    class TargetGroupSizeConstraint
+    class ThrashingConstraint
+    class CooldownConstraint
+    class IntervalConstraint
+    ScalableGroup *-- GroupConstraint
+    ElasticityPolicy *-- PolicyConstraint
+    GroupConstraint <|-- TargetGroupSizeConstraint
+    GroupConstraint <|-- ThrashingConstraint
+    PolicyConstraint <|-- CooldownConstraint
+    PolicyConstraint <|-- IntervalConstraint`,
+  E2: `classDiagram
+    class ScalableGroupA
+    class ScalableGroupB
+    class CouplingGuard
+    ScalableGroupA .. CouplingGuard : missing today
+    ScalableGroupB .. CouplingGuard : missing today
+    note for CouplingGuard "Not in metamodel — Alt1 would add this"`,
+  F1: `classDiagram
+    namespace Elasticity_2_0 {
+      class core
+      class scalable
+      class policies
+      class reactive
+      class observations
+      class actions
+      class learning
+      class constraints
+    }`,
+  F2: `classDiagram
+    class SPD_1_0
+    class Elasticity_2_0
+    class Migrator
+    SPD_1_0 ..> Elasticity_2_0 : migrate
+    Migrator ..> Elasticity_2_0 : produces
+    note for SPD_1_0 "Unchanged on branch"
+    note for Elasticity_2_0 "Additive successor"`,
+  F3: `classDiagram
+    class ElasticityViewpoint
+    class ElasticityPolicySet
+    class ElasticityPolicy
+    ElasticityViewpoint *-- ElasticityPolicySet
+    ElasticityPolicySet *-- ElasticityPolicy
+    note for ElasticityViewpoint "Current naming family"`,
+  G1: `classDiagram
+    class AbstractSyntax {
+      Elasticity.ecore
+      OCL_sketch
+    }
+    class Runtime {
+      SimOxide
+      Slingshot
+      QVTo
+    }
+    AbstractSyntax ..> Runtime : quirks Q1-Q16
+    note for Runtime "Windows, commit, composed eval"`
+};
+
+const BLOCKS = [
+  {
+    id: 'A', title: 'Block A — Root architecture & separation of concerns',
+    items: [
+      {
+        id: 'A1', title: 'Viewpoint split: architecture vs policies',
+        current: 'ElasticityViewpoint contains ScalableArchitecture (groups) and ElasticityPolicySet (controllers). Policies reference groups; they do not own PCM topology.',
+        alts: [
+          'Single root like SPD (SPD owns both targetGroups and scalingPolicies) — flatter, closer to legacy.',
+          'Separate resources/files: architecture model vs policy model linked by URI (stronger separation, harder editing).',
+          'Policies nested inside each ScalableGroup (local control only; harder cross-group coordination).'
+        ]
+      },
+      {
+        id: 'A2', title: 'Uniform ScalableGroup vs typed target subclasses',
+        current: 'One ScalableGroup + cardinalitySemantics + PatternApplication (→ PatternDefinition) + RoleFillings for all participants (unit, LB, broker, …). Well-known defs + sidecar specs in the PCM catalog.',
+        alts: [
+          'Restore SPD-style target / binding subclasses (pattern baked into EClass).',
+          'Hybrid: keep convenience subclasses that expand to a catalog application under the hood.',
+          'Separate packages per pattern with shared elasticity aspect (product-line style).'
+        ]
+      },
+      {
+        id: 'A3', title: 'Mixed targets (AllowMixedTargets vs antinomical XOR)',
+        current: 'No hard XOR between infra/service/consumer. Profiles suggested: SinglePatternOnly (safe default) vs AllowMixedTargets.',
+        alts: [
+          'Restore hard OCL XOR like SPD (forbids mixed architectures).',
+          'Soft XOR: validator warning, not hard error.',
+          'Explicit coupling elements between groups (language-level interference/guards), not only profiles.'
+        ]
+      }
+    ]
+  },
+  {
+    id: 'B', title: 'Block B — Bindings, enactment, PCM integration',
+    items: [
+      {
+        id: 'B1', title: 'String refs vs typed PCM EReferences',
+        current: 'RoleFilling.elementRef and ObservationSpec.pcmElementRef are strings (standalone-validatable). ArchitectureElementKind is an optional hint on RoleType/RoleFilling. Typed PCM overlay still proposed.',
+        alts: [
+          'Always typed EReferences to PCM (SPD-like; needs PCM on classpath).',
+          'Dual: string or typed reference on RoleFilling.',
+          'External mapping model (Elasticity IDs ↔ PCM IDs) — no refs inside .elasticity.'
+        ]
+      },
+      {
+        id: 'B2', title: 'Thin catalog + sidecar specs vs embedding full semantics in Ecore',
+        current: 'Ecore: PatternDefinition + RoleTypes only (LB/broker/linking as optional roles). Sidecar *.patternspec.md (via specRef): enactment, analysis completion, composition provides/assumes/uses/conflicts. AT-style language vs completions split.',
+        alts: [
+          'Embed enactment/analysis/composition as first-class EClasses in the metamodel.',
+          'Free-form patternId + role strings in every model (no catalog instances).',
+          'Adopt full Palladio Architectural Templates (profiles + QVTo completions) instead of sidecars.'
+        ]
+      },
+      {
+        id: 'B3', title: 'Cardinality semantics enum',
+        current: 'INFRASTRUCTURE_POOL / HOMOGENEOUS_REPLICA / CONSUMER_POOL / CUSTOM on the group; PatternDefinition.defaultCardinalitySemantics guides authors. Finer identity is patternId on the definition.',
+        alts: [
+          'Derive cardinality only from PatternDefinition (drop enum on group).',
+          'Richer enum (e.g. VERTICAL, STATEFUL_REPLICA, GPU_POOL).',
+          'Free-form string kind only (no enum).'
+        ]
+      },
+      {
+        id: 'B4', title: 'Where PatternHandler behaviour lives',
+        current: 'Behaviour is outside Ecore: SimOxide/QVTo/plugin registry keyed by PatternDefinition.patternId. Metamodel only describes definition + fillings. Unknown patternId should fail closed.',
+        alts: [
+          'Embed executable snippets / script refs inside PatternDefinition.',
+          'Fully declarative enact primitives in the metamodel (clone role X, rewire role Y).',
+          'Keep behaviour only in hard-coded transformations with no registry API.'
+        ]
+      }
+    ]
+  },
+  {
+    id: 'C', title: 'Block C — Policies & decision procedures',
+    items: [
+      {
+        id: 'C1', title: 'Pluggable DecisionProcedure vs monolithic ScalingPolicy',
+        current: 'ElasticityPolicy = target + decision + policyConstraints. Subtypes: Reactive / Scheduled / Learning / Composite.',
+        alts: [
+          'Keep SPD: always trigger + adjustment on one class; learning as sibling metamodel only.',
+          'Strategy as external script/DSL string (max flexibility, weak typing).',
+          'MAPE elements as first-class (Monitor/Analyze/Plan/Execute packages).'
+        ]
+      },
+      {
+        id: 'C2', title: 'One policy → one target',
+        current: 'Each ElasticityPolicy references exactly one ScalableGroup. Multi-group control = multiple policies (or CompositeProcedure).',
+        alts: [
+          'One policy → many targets (broadcast / coordinated set).',
+          'Policy targets a set expression or architecture slice.',
+          'Hierarchical policies (parent constrains child groups).'
+        ]
+      },
+      {
+        id: 'C3', title: 'CompositeProcedure (PRIORITY / AND / OR)',
+        current: 'Nest decision procedures; CompositionKind = PRIORITY (default), AND, OR. AND/OR action semantics still thin.',
+        alts: [
+          'Drop composite; only multiple top-level policies + priority on policy.',
+          'Explicit arbitration / conflict-resolver object.',
+          'Only PRIORITY until AND/OR action semantics are specified; remove AND/OR literals.'
+        ]
+      },
+      {
+        id: 'C4', title: 'Learning as first-class LearningProcedure',
+        current: 'observations + actionSpace + reward + hyperParameters + algorithm. Shares pipeline with reactive.',
+        alts: [
+          'Keep separate elasticity-addons metamodel for RL only.',
+          'Generic opaque controller with parameters map.',
+          'Learning only via Composite wrapping reactive exploration.'
+        ]
+      },
+      {
+        id: 'C5', title: 'ScheduledProcedure vs IntervalConstraint',
+        current: 'First-class ScheduledProcedure (interval/offset + effect). IntervalConstraint remains; blackout vs active still needs clarity.',
+        alts: [
+          'Only constraints (no ScheduledProcedure) — schedule = filter on reactive.',
+          'Only ScheduledProcedure; drop IntervalConstraint.',
+          'Split IntervalConstraint into BlackoutWindow vs ActiveWindow vs Schedule.'
+        ]
+      }
+    ]
+  },
+  {
+    id: 'D', title: 'Block D — Triggers, observations, actions',
+    items: [
+      {
+        id: 'D1', title: 'ObservationSpec + MetricKind vs Stimulus tree',
+        current: 'MetricKind enum + ObservationSpec (scope, aggregation, optional pcmElementRef). Replaces Stimulus subclasses.',
+        alts: [
+          'Keep SPD stimulus inheritance tree.',
+          'Fully open metrics (string URI / registry); enum only as sugar.',
+          'Link only to Palladio Metric Description / measuring-point models.'
+        ]
+      },
+      {
+        id: 'D2', title: 'ComposedTrigger (AND / OR / XOR)',
+        current: 'Recursive TriggerExpression tree; LogicalOperator AND/OR/XOR. Runtime eval historically buggy (Q12).',
+        alts: [
+          'Flat list of triggers with one operator (no nesting).',
+          'Drop XOR; only AND/OR.',
+          'Expression language string (OCL/boolean DSL) instead of object tree.'
+        ]
+      },
+      {
+        id: 'D3', title: 'ActionSpec / ActionSpace vs AdjustmentType',
+        current: 'Reactive: Step / Relative / Absolute actions. Learning: ActionSpace (e.g. discrete Δ).',
+        alts: [
+          'Keep SPD AdjustmentType naming and hierarchy.',
+          'Split into intent (scale-out) + magnitude objects.',
+          'Unified action model for reactive and learning (always ActionSpace).'
+        ]
+      }
+    ]
+  },
+  {
+    id: 'E', title: 'Block E — Constraints',
+    items: [
+      {
+        id: 'E1', title: 'GroupConstraint vs PolicyConstraint split',
+        current: 'Group: size, thrashing. Policy: cooldown, interval. Clearer than SPD’s mixed bag.',
+        alts: [
+          'All constraints on policy only.',
+          'All constraints on group only.',
+          'Reusable constraint library with many-to-many attachment.'
+        ]
+      },
+      {
+        id: 'E2', title: 'Coupling / interference constraints (missing today)',
+        current: 'No first-class “group A may scale only if group B …”. Left to multiple policies / runtime / experiment harness.',
+        alts: [
+          'Add InterGroupConstraint / CouplingGuard to the metamodel.',
+          'Express only via CompositeProcedure / shared observations.',
+          'Keep out of language; document as profile + simulator feature.'
+        ]
+      }
+    ]
+  },
+  {
+    id: 'F', title: 'Block F — Names, packaging, migration',
+    items: [
+      {
+        id: 'F1', title: 'Package / NS URI split',
+        current: 'Several subpackages (scalable, policies, reactive, observations, actions, learning, constraints).',
+        alts: [
+          'Single flat package (simpler tooling).',
+          'Align package names 1:1 with SPD (targets, triggers, …).'
+        ]
+      },
+      {
+        id: 'F2', title: 'Additive coexistence with SPD vs replace',
+        current: 'Elasticity additive; SPD unchanged; migrator provided.',
+        alts: [
+          'In-place evolve SPD metamodel (breaking).',
+          'Long-term dual stack with no merge.',
+          'Elasticity as profile/aspect on SPD instances.'
+        ]
+      },
+      {
+        id: 'F3', title: 'Naming: Elasticity vs SPD2 vs other',
+        current: 'Elasticity / ElasticityViewpoint / ElasticityPolicy.',
+        alts: [
+          'SPD2 / keep ScalingPolicy vocabulary for recognition.',
+          'Autoscaling / cloud-native naming (ASG, HPA metaphors).'
+        ]
+      }
+    ]
+  },
+  {
+    id: 'G', title: 'Block G — Semantics & tooling boundaries',
+    items: [
+      {
+        id: 'G1', title: 'What belongs in metamodel vs runtime',
+        current: 'Abstract syntax + OCL sketch; aggregation windows, commit-on-success, composed-trigger eval largely runtime (quirks Q1–Q16).',
+        alts: [
+          'Encode more semantics in metamodel (windows, EMA, commit rules).',
+          'Even thinner AS; move reward/algorithm to external config.',
+          'Executable semantics package (normative SS-EL-* rules as annotations).'
+        ]
+      }
+    ]
+  }
+];
+
+const ALL_ITEMS = BLOCKS.flatMap((b) => b.items);
+const state = loadState();
+
+function loadState() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+  } catch {
+    return {};
+  }
+}
+
+function saveState() {
+  collectMeta();
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  toast('Saved');
+  updateProgress();
+  renderSummary();
+}
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.style.display = 'block';
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => { el.style.display = 'none'; }, 1600);
+}
+
+function collectMeta() {
+  state.meta = {
+    reviewer: document.getElementById('reviewer').value,
+    date: document.getElementById('reviewDate').value,
+    version: document.getElementById('version').value,
+    successor: state.meta?.successor || '',
+    priority: state.meta?.priority || '',
+    comment: document.getElementById('overallComment').value
+  };
+}
+
+function ensureItem(id) {
+  if (!state.items) state.items = {};
+  if (!state.items[id]) state.items[id] = { decision: '', alt: '', notes: '' };
+  return state.items[id];
+}
+
+function render() {
+  const toc = document.getElementById('toc');
+  const itemsRoot = document.getElementById('items');
+  toc.innerHTML = '';
+  itemsRoot.innerHTML = '';
+
+  // meta
+  document.getElementById('reviewer').value = state.meta?.reviewer || '';
+  document.getElementById('reviewDate').value = state.meta?.date || new Date().toISOString().slice(0, 10);
+  document.getElementById('version').value = state.meta?.version || 'Elasticity 2.0 (feature/elasticity-metamodel-v2)';
+  document.getElementById('overallComment').value = state.meta?.comment || '';
+
+  BLOCKS.forEach((block) => {
+    const a = document.createElement('a');
+    a.href = `#block-${block.id}`;
+    a.textContent = block.id + ' · ' + block.title.replace(/^Block [A-G] — /, '');
+    toc.appendChild(a);
+
+    const section = document.createElement('section');
+    section.className = 'block';
+    section.id = `block-${block.id}`;
+    section.innerHTML = `<h2>${escapeHtml(block.title)}</h2>`;
+
+    block.items.forEach((item) => {
+      const st = ensureItem(item.id);
+      const card = document.createElement('article');
+      card.className = 'card';
+      card.id = `item-${item.id}`;
+      const opts = [
+        `<div class="opt current"><span class="tag">Current</span><div>${escapeHtml(item.current)}</div></div>`,
+        ...item.alts.map((t, i) =>
+          `<div class="opt"><span class="tag">Alt ${i + 1}</span><div>${escapeHtml(t)}</div></div>`)
+      ].join('');
+
+      const uml = DIAGRAMS[item.id] || `classDiagram\n    class ${item.id}`;
+      card.innerHTML = `
+        <div class="card-body">
+          <div class="id">${item.id}</div>
+          <h3>${escapeHtml(item.title)}</h3>
+          <div class="opts">${opts}</div>
+          <div class="decisions" data-id="${item.id}">
+            ${decisionRadios(item.id, st.decision)}
+          </div>
+          <div class="alt-pick ${st.decision === 'change' ? 'show' : ''}" data-alt-for="${item.id}">
+            <label class="field">If Change — preferred alternative
+              <select data-alt="${item.id}">
+                <option value="">— select —</option>
+                ${item.alts.map((_, i) =>
+                  `<option value="${i + 1}" ${st.alt === String(i + 1) ? 'selected' : ''}>Alt ${i + 1}</option>`).join('')}
+              </select>
+            </label>
+          </div>
+          <div class="notes-label">Why / notes</div>
+          <textarea data-notes="${item.id}" placeholder="Optional rationale…">${escapeHtml(st.notes || '')}</textarea>
+        </div>
+        <aside class="card-uml" aria-label="UML for ${item.id}">
+          <div class="uml-caption">Current structure · UML</div>
+          <pre class="mermaid">${uml}</pre>
+        </aside>
+      `;
+      section.appendChild(card);
+      a.classList.toggle('done', !!st.decision);
+    });
+    itemsRoot.appendChild(section);
+  });
+
+  renderOverallChoices();
+  bindEvents();
+  updateProgress();
+  renderSummary();
+  scheduleMermaid();
+}
+
+function scheduleMermaid() {
+  const run = () => {
+    if (window.__renderMermaid) window.__renderMermaid(document.getElementById('items'));
+  };
+  if (window.__renderMermaid) run();
+  else window.__onMermaidReady = run;
+}
+
+function decisionRadios(id, selected) {
+  const opts = [
+    ['keep', 'Keep', 'keep'],
+    ['change', 'Change', 'change'],
+    ['explore', 'Explore', 'explore'],
+    ['undecided', 'Undecided', 'undecided']
+  ];
+  return opts.map(([val, label, cls]) => `
+    <label class="${cls}">
+      <input type="radio" name="dec-${id}" value="${val}" ${selected === val ? 'checked' : ''}/>
+      ${label}
+    </label>`).join('');
+}
+
+function renderOverallChoices() {
+  const succ = [
+    ['yes', 'Yes'],
+    ['no', 'No'],
+    ['hybrid', 'Hybrid / longer coexistence']
+  ];
+  const prio = [
+    ['stabilize', 'Stabilize AS + OCL'],
+    ['runtime', 'Runtime / SimOxide'],
+    ['revisit', 'Revisit structure']
+  ];
+  document.getElementById('overallSuccessor').innerHTML = succ.map(([v, l]) => `
+    <label class="${state.meta?.successor === v ? 'keep' : ''}">
+      <input type="radio" name="successor" value="${v}" ${state.meta?.successor === v ? 'checked' : ''}/> ${l}
+    </label>`).join('');
+  document.getElementById('overallPriority').innerHTML = prio.map(([v, l]) => `
+    <label class="${state.meta?.priority === v ? 'explore' : ''}">
+      <input type="radio" name="priority" value="${v}" ${state.meta?.priority === v ? 'checked' : ''}/> ${l}
+    </label>`).join('');
+}
+
+function bindEvents() {
+  document.querySelectorAll('.decisions[data-id] input').forEach((inp) => {
+    inp.addEventListener('change', () => {
+      const id = inp.closest('.decisions').dataset.id;
+      const st = ensureItem(id);
+      st.decision = inp.value;
+      const altBox = document.querySelector(`[data-alt-for="${id}"]`);
+      if (altBox) altBox.classList.toggle('show', st.decision === 'change');
+      document.querySelector(`#toc a[href="#block-${id[0]}"]`)?.classList.toggle('done',
+        BLOCKS.find((b) => b.id === id[0]).items.every((it) => ensureItem(it.id).decision));
+      // mark toc link for this block
+      refreshTocDone();
+      saveStateQuiet();
+    });
+  });
+  document.querySelectorAll('select[data-alt]').forEach((sel) => {
+    sel.addEventListener('change', () => {
+      ensureItem(sel.dataset.alt).alt = sel.value;
+      saveStateQuiet();
+    });
+  });
+  document.querySelectorAll('textarea[data-notes]').forEach((ta) => {
+    ta.addEventListener('input', () => {
+      ensureItem(ta.dataset.notes).notes = ta.value;
+      saveStateQuiet();
+    });
+  });
+  document.querySelectorAll('#overallSuccessor input, #overallPriority input').forEach((inp) => {
+    inp.addEventListener('change', () => {
+      if (!state.meta) state.meta = {};
+      if (inp.name === 'successor') state.meta.successor = inp.value;
+      if (inp.name === 'priority') state.meta.priority = inp.value;
+      saveStateQuiet();
+    });
+  });
+  ['reviewer', 'reviewDate', 'version', 'overallComment'].forEach((id) => {
+    document.getElementById(id).addEventListener('change', () => { collectMeta(); saveStateQuiet(); });
+    document.getElementById(id).addEventListener('input', () => { collectMeta(); saveStateQuiet(); });
+  });
+}
+
+function saveStateQuiet() {
+  collectMeta();
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  updateProgress();
+  renderSummary();
+  refreshTocDone();
+}
+
+function refreshTocDone() {
+  BLOCKS.forEach((block) => {
+    const done = block.items.every((it) => !!ensureItem(it.id).decision);
+    document.querySelector(`#toc a[href="#block-${block.id}"]`)?.classList.toggle('done', done);
+  });
+}
+
+function updateProgress() {
+  const total = ALL_ITEMS.length;
+  const answered = ALL_ITEMS.filter((it) => !!ensureItem(it.id).decision).length;
+  document.getElementById('progBar').style.width = `${(answered / total) * 100}%`;
+  document.getElementById('progText').textContent = `${answered} / ${total}`;
+}
+
+function renderSummary() {
+  const rows = ALL_ITEMS.map((it) => {
+    const st = ensureItem(it.id);
+    const dec = st.decision || '—';
+    const badge = st.decision
+      ? `<span class="badge ${st.decision}">${st.decision}${st.decision === 'change' && st.alt ? ' → Alt ' + st.alt : ''}</span>`
+      : '—';
+    return `<tr><td><code>${it.id}</code></td><td>${escapeHtml(it.title)}</td><td>${badge}</td><td>${escapeHtml(st.notes || '')}</td></tr>`;
+  }).join('');
+
+  const changeExplore = ALL_ITEMS
+    .filter((it) => ['change', 'explore'].includes(ensureItem(it.id).decision))
+    .map((it) => it.id);
+
+  document.getElementById('summaryIntro').textContent =
+    changeExplore.length
+      ? `Backlog candidates (Change / Explore): ${changeExplore.join(', ')}`
+      : 'Answer items above. Change/Explore items will list here as a backlog.';
+
+  document.getElementById('summaryBody').innerHTML = `
+    <p><strong>Successor:</strong> ${escapeHtml(state.meta?.successor || '—')} ·
+       <strong>Next priority:</strong> ${escapeHtml(state.meta?.priority || '—')}</p>
+    <table>
+      <thead><tr><th>ID</th><th>Topic</th><th>Decision</th><th>Notes</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+}
+
+function escapeHtml(s) {
+  return String(s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function download(filename, text, type) {
+  const blob = new Blob([text], { type });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function exportJson() {
+  collectMeta();
+  download('elasticity-metamodel-questionnaire-answers.json', JSON.stringify(state, null, 2), 'application/json');
+}
+
+function exportMd() {
+  collectMeta();
+  let md = `# Elasticity 2.0 design questionnaire — answers\n\n`;
+  md += `- Reviewer: ${state.meta?.reviewer || ''}\n`;
+  md += `- Date: ${state.meta?.date || ''}\n`;
+  md += `- Version: ${state.meta?.version || ''}\n`;
+  md += `- Successor: ${state.meta?.successor || ''}\n`;
+  md += `- Priority: ${state.meta?.priority || ''}\n`;
+  md += `- Comment: ${state.meta?.comment || ''}\n\n`;
+  ALL_ITEMS.forEach((it) => {
+    const st = ensureItem(it.id);
+    md += `## ${it.id} ${it.title}\n`;
+    md += `- Decision: **${st.decision || '—'}**${st.alt ? ` (Alt ${st.alt})` : ''}\n`;
+    md += `- Notes: ${st.notes || '—'}\n\n`;
+  });
+  download('elasticity-metamodel-questionnaire-answers.md', md, 'text/markdown');
+}
+
+document.getElementById('btnSave').onclick = saveState;
+document.getElementById('btnExportJson').onclick = exportJson;
+document.getElementById('btnExportMd').onclick = exportMd;
+document.getElementById('btnSummary').onclick = () => document.getElementById('summary').scrollIntoView({ behavior: 'smooth' });
+document.getElementById('btnClear').onclick = () => {
+  if (!confirm('Clear all saved answers in this browser?')) return;
+  localStorage.removeItem(STORAGE_KEY);
+  Object.keys(state).forEach((k) => delete state[k]);
+  state.items = {};
+  state.meta = {};
+  render();
+  toast('Cleared');
+};
+
+render();
+// Mermaid may load after first paint
+window.__onMermaidReady = () => scheduleMermaid();
+</script>
+</body>
+</html>

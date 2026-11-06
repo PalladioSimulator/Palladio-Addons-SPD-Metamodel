@@ -11,7 +11,7 @@
 
 ## Semantics & simulation
 
-1. Unify QVTo on `cardinalitySemantics + binding + hints` (delete per-EClass target switches).
+1. Unify QVTo / SimOxide on `PatternDefinition.patternId` → `PatternHandler` + load `.patternspec.md` composition metadata; validate RoleFillings against catalog RoleTypes.
 2. Single MAPE cycle in Slingshot for all `DecisionProcedure` subtypes.
 3. Semantic model = runtime projection of `ScalableGroup` (merge with `IScalable` / `scalablepcmgroups`).
 4. Constraint filter shared by reactive and learning before enact.

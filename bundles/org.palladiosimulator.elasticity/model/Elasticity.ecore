@@ -3,7 +3,7 @@
     xmlns:ecore="http://www.eclipse.org/emf/2002/Ecore" name="elasticity" nsURI="http://palladiosimulator.org/Elasticity/2.0"
     nsPrefix="elasticity">
   <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
-    <details key="documentation" value="Elasticity 2.0 — generic policy language for elastic architectures. Successor design to SPD 1.0 (Scaling Policy Definition). Separates scalable groups (plant) from decision procedures (controllers): reactive rules, learning procedures, and scheduled policies share one constraint/enactment pipeline. PCM bindings are expressed as ArchitecturalBinding subtypes with string refs (id/URI) so the metamodel validates standalone; a PCM-typed overlay can reintroduce typed EReferences later."/>
+    <details key="documentation" value="Elasticity 2.0 — policy language for elastic architectures (SPD successor). Thin architectural attachment: PatternDefinition (RoleTypes in a catalog) vs PatternApplication (RoleFillings). Enactment, analysis completions, and composition contracts live in sidecar pattern specs keyed by patternId — not in Ecore (practical AT-style split)."/>
   </eAnnotations>
 
   <!-- ========== Core identity (PCM Entity–compatible shape) ========== -->
@@ -23,15 +23,17 @@
       <details key="constraints" value="hasGroups hasPolicies"/>
     </eAnnotations>
     <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
-      <details key="documentation" value="Root of the elasticity architectural view. Contains the scalable architecture (plant) and the policy set (controllers). Replaces SPD as the unit of analysis."/>
+      <details key="documentation" value="Root of the elasticity architectural view. Contains the scalable architecture and the policy set. Optional localCatalog holds research PatternDefinitions; well-known PCM patterns live in the shipped catalog resource."/>
     </eAnnotations>
     <eStructuralFeatures xsi:type="ecore:EReference" name="scalableArchitecture" lowerBound="1"
         eType="#//scalable/ScalableArchitecture" containment="true"/>
     <eStructuralFeatures xsi:type="ecore:EReference" name="policySet" lowerBound="1"
         eType="#//policies/ElasticityPolicySet" containment="true"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="localCatalog"
+        eType="#//scalable/PatternCatalog" containment="true"/>
   </eClassifiers>
 
-  <!-- ========== Scalable architecture (plant) ========== -->
+  <!-- ========== Scalable architecture + pattern catalog ========== -->
   <eSubpackages name="scalable" nsURI="http://palladiosimulator.org/Elasticity/Scalable/2.0" nsPrefix="scalable">
     <eClassifiers xsi:type="ecore:EClass" name="ScalableArchitecture" eSuperTypes="#//core/NamedEntity">
       <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
@@ -50,73 +52,98 @@
 
     <eClassifiers xsi:type="ecore:EClass" name="ScalableGroup" eSuperTypes="#//core/NamedEntity">
       <eAnnotations source="http://www.eclipse.org/emf/2002/Ecore">
-        <details key="constraints" value="bindingRequired"/>
+        <details key="constraints" value="applicationRequired"/>
       </eAnnotations>
       <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
-        <details key="documentation" value="A scalable group is the plant: a management set whose cardinality can change. Replaces SPD TargetGroup subclasses by composing cardinality semantics + architectural binding + optional enactment hints."/>
+        <details key="documentation" value="A scalable group is a management set whose cardinality can change. Composes cardinalitySemantics + PatternApplication (all participants as RoleFillings, including former enactment wiring such as loadBalancer). Full enactment/analysis/composition semantics are in the pattern spec sidecar for definition.patternId."/>
       </eAnnotations>
       <eStructuralFeatures xsi:type="ecore:EAttribute" name="cardinalitySemantics" lowerBound="1"
           eType="#//scalable/CardinalityKind" defaultValueLiteral="HOMOGENEOUS_REPLICA"/>
-      <eStructuralFeatures xsi:type="ecore:EReference" name="binding" lowerBound="1"
-          eType="#//scalable/ArchitecturalBinding" containment="true"/>
-      <eStructuralFeatures xsi:type="ecore:EReference" name="enactmentHints" upperBound="-1"
-          eType="#//scalable/EnactmentHint" containment="true"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="patternApplication" lowerBound="1"
+          eType="#//scalable/PatternApplication" containment="true"/>
       <eStructuralFeatures xsi:type="ecore:EReference" name="groupConstraints" upperBound="-1"
           eType="#//constraints/GroupConstraint" containment="true"/>
     </eClassifiers>
 
-    <eClassifiers xsi:type="ecore:EClass" name="ArchitecturalBinding" abstract="true">
+    <eClassifiers xsi:type="ecore:EEnum" name="ArchitectureElementKind">
       <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
-        <details key="documentation" value="How a ScalableGroup attaches to a static architecture model (PCM by default). Uses string refs for standalone validation; integrate typed PCM EReferences via an overlay package if desired."/>
+        <details key="documentation" value="Optional expected architecture kind for a RoleType / RoleFilling. CUSTOM for research-specific elements."/>
       </eAnnotations>
+      <eLiterals name="RESOURCE_CONTAINER"/>
+      <eLiterals name="RESOURCE_ENVIRONMENT"/>
+      <eLiterals name="LINKING_RESOURCE"/>
+      <eLiterals name="ASSEMBLY_CONTEXT"/>
+      <eLiterals name="PASSIVE_RESOURCE"/>
+      <eLiterals name="USAGE_SCENARIO"/>
+      <eLiterals name="CUSTOM"/>
     </eClassifiers>
 
-    <eClassifiers xsi:type="ecore:EClass" name="ResourceContainerTemplateBinding" eSuperTypes="#//scalable/ArchitecturalBinding">
+    <!-- Catalog: ontological types -->
+    <eClassifiers xsi:type="ecore:EClass" name="PatternCatalog" eSuperTypes="#//core/NamedEntity">
       <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
-        <details key="documentation" value="Former ElasticInfrastructure.unit → ResourceContainer. cardinalitySemantics typically INFRASTRUCTURE_POOL."/>
+        <details key="documentation" value="Library of PatternDefinitions. May be a standalone .elasticitycatalog resource (shipped PCM well-known) or ElasticityViewpoint.localCatalog for research patterns."/>
       </eAnnotations>
-      <eStructuralFeatures xsi:type="ecore:EAttribute" name="unitResourceContainerRef" lowerBound="1"
-          eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
-      <eStructuralFeatures xsi:type="ecore:EAttribute" name="resourceEnvironmentRef"
-          eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="definitions" upperBound="-1"
+          eType="#//scalable/PatternDefinition" containment="true"/>
     </eClassifiers>
 
-    <eClassifiers xsi:type="ecore:EClass" name="AssemblyReplicaBinding" eSuperTypes="#//scalable/ArchitecturalBinding">
-      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
-        <details key="documentation" value="Former ServiceGroup.unitAssembly → AssemblyContext. cardinalitySemantics typically HOMOGENEOUS_REPLICA."/>
+    <eClassifiers xsi:type="ecore:EClass" name="PatternDefinition" eSuperTypes="#//core/NamedEntity">
+      <eAnnotations source="http://www.eclipse.org/emf/2002/Ecore">
+        <details key="constraints" value="patternIdSet"/>
       </eAnnotations>
-      <eStructuralFeatures xsi:type="ecore:EAttribute" name="unitAssemblyRef" lowerBound="1"
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Thin ontological type for an elasticity pattern (SPMS-style). Declares RoleTypes only (unit, loadBalancer, linkingResource, broker, …). patternId keys PatternHandler and the sidecar pattern spec (enactment / analysis / composition). Well-known: elasticity.pcm.infraPool, assemblyReplica, competingConsumer."/>
+      </eAnnotations>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="patternId" lowerBound="1"
           eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="defaultCardinalitySemantics"
+          eType="#//scalable/CardinalityKind" defaultValueLiteral="HOMOGENEOUS_REPLICA"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="specRef"
+          eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="roles" upperBound="-1"
+          eType="#//scalable/RoleType" containment="true"/>
     </eClassifiers>
 
-    <eClassifiers xsi:type="ecore:EClass" name="CompetingConsumerBinding" eSuperTypes="#//scalable/ArchitecturalBinding">
+    <eClassifiers xsi:type="ecore:EClass" name="RoleType" eSuperTypes="#//core/NamedEntity">
       <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
-        <details key="documentation" value="Former CompetingConsumersGroup.unitAssembly (+ queues). cardinalitySemantics typically CONSUMER_POOL."/>
+        <details key="documentation" value="Named participant slot in a PatternDefinition (cf. SPMS Role). Includes scalable unit and enactment participants (e.g. loadBalancer). No elementRef — filled at application time."/>
       </eAnnotations>
-      <eStructuralFeatures xsi:type="ecore:EAttribute" name="unitAssemblyRef" lowerBound="1"
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="name" lowerBound="1"
           eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
-      <eStructuralFeatures xsi:type="ecore:EAttribute" name="passiveResourceQueueRef"
-          eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
-      <eStructuralFeatures xsi:type="ecore:EAttribute" name="usageScenarioRef"
-          eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="elementKind"
+          eType="#//scalable/ArchitectureElementKind"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="required"
+          eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EBoolean"
+          defaultValueLiteral="true"/>
     </eClassifiers>
 
-    <eClassifiers xsi:type="ecore:EClass" name="EnactmentHint" abstract="true">
-      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
-        <details key="documentation" value="Pattern-specific wiring formerly embedded in TargetGroup / semantic Cfg (LB, linking resource, broker)."/>
+    <!-- Application: ontological instances -->
+    <eClassifiers xsi:type="ecore:EClass" name="PatternApplication">
+      <eAnnotations source="http://www.eclipse.org/emf/2002/Ecore">
+        <details key="constraints" value="definitionSet"/>
       </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Ontological instance of a PatternDefinition on a ScalableGroup (cf. SPMS PatternInstance). Binds RoleTypes to architecture elementRefs."/>
+      </eAnnotations>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="definition" lowerBound="1"
+          eType="#//scalable/PatternDefinition"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="roleFillings" upperBound="-1"
+          eType="#//scalable/RoleFilling" containment="true"/>
     </eClassifiers>
-    <eClassifiers xsi:type="ecore:EClass" name="LoadBalancerHint" eSuperTypes="#//scalable/EnactmentHint">
-      <eStructuralFeatures xsi:type="ecore:EAttribute" name="loadBalancingAssemblyRef" lowerBound="1"
+
+    <eClassifiers xsi:type="ecore:EClass" name="RoleFilling">
+      <eAnnotations source="http://www.eclipse.org/emf/2002/Ecore">
+        <details key="constraints" value="roleSet elementRefSet"/>
+      </eAnnotations>
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Fills one RoleType with a concrete architecture element (cf. SPMS Binding)."/>
+      </eAnnotations>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="role" lowerBound="1"
+          eType="#//scalable/RoleType"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="elementRef" lowerBound="1"
           eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
-    </eClassifiers>
-    <eClassifiers xsi:type="ecore:EClass" name="LinkingResourceHint" eSuperTypes="#//scalable/EnactmentHint">
-      <eStructuralFeatures xsi:type="ecore:EAttribute" name="linkingResourceRef" lowerBound="1"
-          eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
-    </eClassifiers>
-    <eClassifiers xsi:type="ecore:EClass" name="BrokerHint" eSuperTypes="#//scalable/EnactmentHint">
-      <eStructuralFeatures xsi:type="ecore:EAttribute" name="brokerAssemblyRef" lowerBound="1"
-          eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="elementKind"
+          eType="#//scalable/ArchitectureElementKind"/>
     </eClassifiers>
   </eSubpackages>
 

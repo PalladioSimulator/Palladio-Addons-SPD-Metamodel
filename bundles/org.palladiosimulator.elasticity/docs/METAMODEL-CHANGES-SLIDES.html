@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Elasticity 2.0 — Biggest metamodel changes</title>
+<script type="module">
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+  mermaid.initialize({
+    startOnLoad: false,
+    theme: 'base',
+    securityLevel: 'loose',
+    themeVariables: {
+      primaryColor: '#ffffff',
+      primaryTextColor: '#1f2328',
+      primaryBorderColor: '#8b949e',
+      lineColor: '#57606a',
+      secondaryColor: '#f6f8fa',
+      tertiaryColor: '#ddf4ff',
+      fontFamily: 'IBM Plex Sans, Segoe UI, sans-serif',
+      fontSize: '14px'
+    }
+  });
+
+  async function paint(slide) {
+    if (!slide) return;
+    const nodes = slide.querySelectorAll('pre.mermaid');
+    for (const node of nodes) {
+      if (node.dataset.processed) {
+        node.removeAttribute('data-processed');
+        node.textContent = node.dataset.source || node.textContent;
+      } else if (!node.dataset.source) {
+        node.dataset.source = node.textContent;
+      } else {
+        node.textContent = node.dataset.source;
+      }
+    }
+    if (nodes.length) await mermaid.run({ nodes: [...nodes] });
+  }
+
+  window.__showSlide = async function (i) {
+    const slides = [...document.querySelectorAll('.slide')];
+    slides.forEach((s, idx) => s.classList.toggle('active', idx === i));
+    document.getElementById('counter').textContent = `${i + 1} / ${slides.length}`;
+    document.getElementById('dots').querySelectorAll('button').forEach((b, idx) => {
+      b.classList.toggle('active', idx === i);
+    });
+    await paint(slides[i]);
+    history.replaceState(null, '', `#${i + 1}`);
+  };
+
+  window.__slidesReady = true;
+  const start = Math.max(0, (parseInt(location.hash.slice(1), 10) || 1) - 1);
+  window.__showSlide(start);
+</script>
+<style>
+  :root {
+    --bg: #eef1f4;
+    --panel: #ffffff;
+    --border: #d0d7de;
+    --text: #1f2328;
+    --muted: #5b6b7c;
+    --accent: #0969da;
+    --spd: #8250df;
+    --focus: #1f7a4c;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    padding: 10px 18px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+  }
+  header h1 { margin: 0; font-size: 1rem; flex: 1; min-width: 12rem; }
+  header .nav { display: flex; gap: 8px; align-items: center; }
+  header button, .cta {
+    border: 1px solid var(--border); background: #f6f8fa; border-radius: 8px;
+    padding: 7px 12px; font: inherit; font-size: 0.85rem; cursor: pointer; color: inherit; text-decoration: none;
+  }
+  header button.primary, .cta.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  #counter { font-size: 0.8rem; color: var(--muted); min-width: 3.5rem; text-align: center; }
+  #dots { display: flex; gap: 5px; flex-wrap: wrap; }
+  #dots button {
+    width: 9px; height: 9px; padding: 0; border-radius: 50%; border: none;
+    background: #c9d1d9; cursor: pointer;
+  }
+  #dots button.active { background: var(--accent); transform: scale(1.2); }
+  main { flex: 1; position: relative; overflow: hidden; }
+  .slide {
+    display: none;
+    position: absolute; inset: 0;
+    padding: 18px 22px 28px;
+    overflow: auto;
+  }
+  .slide.active { display: block; }
+  .slide-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(280px, 0.95fr);
+    gap: 16px;
+    max-width: 1180px;
+    margin: 0 auto;
+    min-height: calc(100% - 8px);
+  }
+  @media (max-width: 900px) {
+    .slide-grid { grid-template-columns: 1fr; }
+  }
+  .focus, .context {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 18px;
+    box-shadow: 0 2px 8px rgba(15,23,42,0.05);
+  }
+  .focus h2 { margin: 0 0 6px; font-size: 1.35rem; }
+  .eyebrow {
+    display: inline-block; font-size: 0.72rem; font-weight: 700;
+    letter-spacing: .05em; text-transform: uppercase; color: var(--focus);
+    margin-bottom: 6px;
+  }
+  .eyebrow.spd { color: var(--spd); }
+  .focus .lede { color: var(--muted); font-size: 0.95rem; margin: 0 0 12px; line-height: 1.45; }
+  .change {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0;
+  }
+  @media (max-width: 640px) { .change { grid-template-columns: 1fr; } }
+  .box {
+    border-radius: 10px; padding: 10px 12px; font-size: 0.88rem; line-height: 1.4;
+  }
+  .box.before { background: #fbefff; border: 1px solid #e6d5f7; }
+  .box.after { background: #ddf4ff; border: 1px solid #b6e3ff; }
+  .box strong { display: block; font-size: 0.72rem; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 4px; }
+  .box.before strong { color: var(--spd); }
+  .box.after strong { color: var(--accent); }
+  ul.points { margin: 10px 0 0; padding-left: 1.15rem; font-size: 0.92rem; }
+  ul.points li { margin-bottom: 4px; }
+  .context h3 {
+    margin: 0 0 8px; font-size: 0.78rem; text-transform: uppercase;
+    letter-spacing: .05em; color: var(--muted);
+  }
+  .context .mermaid, .focus .mermaid {
+    display: flex; justify-content: center; align-items: center;
+    min-height: 160px; overflow: auto;
+  }
+  .context .mermaid svg, .focus .mermaid svg { max-width: 100%; height: auto; }
+  .context .blurb { font-size: 0.86rem; color: var(--muted); margin-top: 10px; line-height: 1.4; }
+  .title-slide {
+    max-width: 820px; margin: 8vh auto 0; text-align: left;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
+    padding: 36px 40px; box-shadow: 0 8px 24px rgba(15,23,42,0.08);
+  }
+  .title-slide h2 { font-size: 1.85rem; margin: 0 0 10px; }
+  .title-slide p { color: var(--muted); font-size: 1.05rem; line-height: 1.5; }
+  .title-slide .meta { margin-top: 18px; font-size: 0.85rem; color: var(--muted); }
+  .end-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  kbd {
+    font: 0.75rem ui-monospace, Menlo, monospace; background: #f6f8fa;
+    border: 1px solid var(--border); border-radius: 4px; padding: 1px 5px;
+  }
+  footer.hint {
+    padding: 6px 18px 10px; font-size: 0.75rem; color: var(--muted);
+    border-top: 1px solid var(--border); background: var(--panel);
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Elasticity 2.0 — Biggest metamodel changes</h1>
+  <div id="dots"></div>
+  <div class="nav">
+    <span id="counter">1 / 1</span>
+    <button type="button" id="prev">← Prev</button>
+    <button type="button" id="next" class="primary">Next →</button>
+    <a class="cta" href="METAMODEL-EXPLORER.html">Metamodel explorer</a>
+    <a class="cta" href="SPD-TO-ELASTICITY.html">SPD → Elasticity</a>
+    <a class="cta" href="PATTERN-CATALOG.md">Pattern catalog</a>
+    <a class="cta" href="METAMODEL-DESIGN-QUESTIONNAIRE.html">Open questionnaire</a>
+  </div>
+</header>
+
+<main>
+
+  <!-- 0 TITLE -->
+  <section class="slide active" data-title="Title">
+    <div class="title-slide">
+      <div class="eyebrow">Short briefing · before the design questionnaire</div>
+      <h2>What changed from SPD 1.0 to Elasticity 2.0</h2>
+      <p>
+        This deck highlights the <strong>largest structural shifts</strong> in the restructured metamodel.
+        Each slide zooms into one part, and shows on the side <strong>how that part sits in the whole</strong>.
+      </p>
+      <p class="meta">
+        Navigate with <kbd>←</kbd> <kbd>→</kbd> or buttons · Then continue to the
+        <a href="METAMODEL-DESIGN-QUESTIONNAIRE.html">interactive questionnaire</a>
+        to keep / change / explore each decision.
+      </p>
+    </div>
+  </section>
+
+  <!-- 1 BIG PICTURE -->
+  <section class="slide" data-title="Big picture">
+    <div class="slide-grid">
+      <div class="focus">
+        <div class="eyebrow">Change 1 · Root structure</div>
+        <h2>Split architecture from control</h2>
+        <p class="lede">SPD mixed scalable targets and policies under one flat root. Elasticity separates the <em>scalable architecture</em> from the <em>policy set</em>.</p>
+        <div class="change">
+          <div class="box before"><strong>SPD 1.0</strong> <code>SPD</code> owns <code>targetGroups*</code> and <code>scalingPolicies*</code> side by side.</div>
+          <div class="box after"><strong>Elasticity 2.0</strong> <code>ElasticityViewpoint</code> → <code>ScalableArchitecture</code> + <code>ElasticityPolicySet</code>.</div>
+        </div>
+        <ul class="points">
+          <li>Policies <strong>reference</strong> groups; they do not own PCM topology.</li>
+          <li>Enables clearer MAPE-style thinking: plant (architecture) vs controllers (policies).</li>
+        </ul>
+      </div>
+      <div class="context">
+        <h3>Context in the whole metamodel</h3>
+        <pre class="mermaid">flowchart TB
+  EV[ElasticityViewpoint]
+  SA[ScalableArchitecture]
+  PS[ElasticityPolicySet]
+  SG[ScalableGroup*]
+  EP[ElasticityPolicy*]
+  EV --> SA
+  EV --> PS
+  SA --> SG
+  PS --> EP
+  EP -.->|target| SG
+  style SA fill:#ddf4ff
+  style PS fill:#ddf4ff</pre>
+        <p class="blurb">Everything else (bindings, decisions, triggers, constraints) hangs under these two branches.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 SCALABLE GROUP -->
+  <section class="slide" data-title="ScalableGroup">
+    <div class="slide-grid">
+      <div class="focus">
+        <div class="eyebrow">Change 2 · Scaling targets</div>
+        <h2>One ScalableGroup, composed — not three subclasses</h2>
+        <p class="lede">Infra / service / competing-consumer patterns are no longer separate EClasses. They are <strong>cardinality + catalog application</strong>.</p>
+        <div class="change">
+          <div class="box before"><strong>SPD 1.0</strong> <code>ElasticInfrastructure</code>, <code>ServiceGroup</code>, <code>CompetingConsumersGroup</code> bake pattern into the type.</div>
+          <div class="box after"><strong>Elasticity 2.0</strong> Uniform <code>ScalableGroup</code> with <code>cardinalitySemantics</code> + <code>PatternApplication</code> (all roles).</div>
+        </div>
+        <ul class="points">
+          <li>Same group abstraction for reactive and learning policies.</li>
+          <li>Mixed patterns in one viewpoint become expressible (profile-gated).</li>
+        </ul>
+      </div>
+      <div class="context">
+        <h3>Where ScalableGroup sits</h3>
+        <pre class="mermaid">flowchart LR
+  SA[ScalableArchitecture]
+  SG[ScalableGroup]
+  PA[PatternApplication]
+  C[GroupConstraint]
+  P[ElasticityPolicy]
+  SA --> SG
+  SG --> PA
+  SG --> C
+  P -.->|target| SG
+  style SG fill:#aff5b4</pre>
+        <p class="blurb">Policies point here. Applications fill catalog roles; constraints limit size/thrashing.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 BINDINGS -->
+  <section class="slide" data-title="PatternCatalog">
+    <div class="slide-grid">
+      <div class="focus">
+        <div class="eyebrow">Change 3 · Thin catalog + sidecars</div>
+        <h2>Roles in the catalog; semantics in specs</h2>
+        <p class="lede">Metamodel stays thin (SPMS definition → application). Enactment, analysis completions, and composition contracts live in <strong>sidecar pattern specs</strong> (AT-style split).</p>
+        <div class="change">
+          <div class="box before"><strong>Hints / subclasses</strong> Separate hint EClasses or free-form wiring beside the binding.</div>
+          <div class="box after"><strong>Now</strong> One <code>PatternDefinition</code> + <code>RoleType*</code> (incl. LB/broker/linking). <code>specRef</code> → <code>*.patternspec.md</code>.</div>
+        </div>
+        <ul class="points">
+          <li>Shipped: <code>catalog/pcm-well-known.elasticitycatalog</code> + <code>catalog/specs/</code>.</li>
+          <li>Research: localCatalog + new sidecar — no Ecore change.</li>
+          <li>Composable analysis via provides/assumes/uses/conflicts in the sidecar.</li>
+        </ul>
+      </div>
+      <div class="context">
+        <h3>Type vs instance vs spec</h3>
+        <pre class="mermaid">classDiagram
+          class PatternCatalog
+          class PatternDefinition {
+            +patternId String
+            +specRef String
+          }
+          class RoleType
+          class PatternApplication
+          class RoleFilling
+          class PatternSpec {
+            <<sidecar>>
+            enactment
+            analysis
+            composition
+          }
+          PatternCatalog *-- PatternDefinition
+          PatternDefinition *-- RoleType
+          PatternDefinition ..> PatternSpec : specRef
+          PatternApplication --> PatternDefinition
+          PatternApplication *-- RoleFilling
+          RoleFilling --> RoleType</pre>
+        <p class="blurb">Language attaches; sidecars explain behaviour and composition.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3b RUNTIME HANDLERS -->
+  <section class="slide" data-title="PatternHandlers">
+    <div class="slide-grid">
+      <div class="focus">
+        <div class="eyebrow">Change 3b · Runtime behaviour</div>
+        <h2>patternId → handler + spec</h2>
+        <p class="lede">Handlers enact RoleFillings; sidecars document analysis completions and how patterns compose on a shared PCM.</p>
+        <div class="change">
+          <div class="box before"><strong>Before</strong> QVTo switches on binding EClass.</div>
+          <div class="box after"><strong>Now</strong> <code>Registry.lookup(patternId)</code> → handler (+ load composition metadata from spec).</div>
+        </div>
+        <ul class="points">
+          <li>Built-in handlers = former infra / replica / consumer transformations.</li>
+          <li>Unknown <code>patternId</code> → fail closed at setup.</li>
+          <li>MAPE enact step uses the handler; joint QoS uses sidecar composition.</li>
+        </ul>
+      </div>
+      <div class="context">
+        <h3>Where handlers sit</h3>
+        <pre class="mermaid">flowchart LR
+          SG[ScalableGroup]
+          PA[PatternApplication]
+          PD[PatternDefinition]
+          SPEC[patternspec.md]
+          R[Handler registry]
+          H[Handler]
+          PCM[PCM]
+          SG --> PA --> PD
+          PD --> SPEC
+          PD -->|patternId| R --> H --> PCM</pre>
+        <p class="blurb">Thin MM; rich specs; pluggable engine.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 DECISION PROCEDURE -->
+  <section class="slide" data-title="DecisionProcedure">
+    <div class="slide-grid">
+      <div class="focus">
+        <div class="eyebrow">Change 4 · Control laws</div>
+        <h2>Pluggable DecisionProcedure</h2>
+        <p class="lede">SPD’s <code>ScalingPolicy</code> always needed trigger + adjustment. That blocked clean RL. Elasticity makes the control law a replaceable <code>DecisionProcedure</code>.</p>
+        <div class="change">
+          <div class="box before"><strong>SPD 1.0</strong> Monolithic policy: trigger + adjustment required.</div>
+          <div class="box after"><strong>Elasticity 2.0</strong> <code>ReactiveRuleProcedure</code> · <code>ScheduledProcedure</code> · <code>LearningProcedure</code> · <code>CompositeProcedure</code>.</div>
+        </div>
+        <ul class="points">
+          <li>Shared pipeline: observe → decide → filter constraints → enact → (learn).</li>
+          <li>Fuzzy Q / SARSA become first-class, not a forked metamodel.</li>
+        </ul>
+      </div>
+      <div class="context">
+        <h3>Policy branch in the whole</h3>
+        <pre class="mermaid">flowchart TB
+  EP[ElasticityPolicy]
+  DP[DecisionProcedure]
+  R[ReactiveRuleProcedure]
+  S[ScheduledProcedure]
+  L[LearningProcedure]
+  C[CompositeProcedure]
+  SG[ScalableGroup]
+  EP --> DP
+  EP --> SG
+  DP --> R
+  DP --> S
+  DP --> L
+  DP --> C
+  style DP fill:#aff5b4</pre>
+        <p class="blurb">One policy, one target group, one decision object — subtype chooses the law.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 OBSERVATIONS -->
+  <section class="slide" data-title="Observations">
+    <div class="slide-grid">
+      <div class="focus">
+        <div class="eyebrow">Change 5 · What is observed</div>
+        <h2>ObservationSpec replaces the Stimulus tree</h2>
+        <p class="lede">Instead of a closed inheritance tree (<code>CPUUtilization</code>, …), metrics are enumerated on a reusable observation record.</p>
+        <div class="change">
+          <div class="box before"><strong>SPD 1.0</strong> Stimulus EClass explosion; each metric a type.</div>
+          <div class="box after"><strong>Elasticity 2.0</strong> <code>ObservationSpec</code> with <code>MetricKind</code>, scope, aggregation, optional PCM element ref.</div>
+        </div>
+        <ul class="points">
+          <li>Used by comparison triggers <em>and</em> learning observations.</li>
+          <li>Extensible via enum / CUSTOM without new EClasses every time.</li>
+        </ul>
+      </div>
+      <div class="context">
+        <h3>Shared by reactive and learning</h3>
+        <pre class="mermaid">flowchart LR
+  CT[ComparisonTrigger]
+  LP[LearningProcedure]
+  OS[ObservationSpec]
+  MK[MetricKind]
+  CT --> OS
+  LP --> OS
+  OS --> MK
+  style OS fill:#aff5b4</pre>
+        <p class="blurb">One observation concept feeds both decision styles under the policy branch.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 ACTIONS -->
+  <section class="slide" data-title="Actions">
+    <div class="slide-grid">
+      <div class="focus">
+        <div class="eyebrow">Change 6 · What is enacted</div>
+        <h2>ActionSpec and ActionSpace</h2>
+        <p class="lede">Adjustments are renamed/split: fixed effects for reactive/scheduled rules, and an <strong>action space</strong> for learning.</p>
+        <div class="change">
+          <div class="box before"><strong>SPD 1.0</strong> <code>AdjustmentType</code> (step / relative / absolute) on every policy.</div>
+          <div class="box after"><strong>Elasticity 2.0</strong> <code>ActionSpec</code> for rules; <code>ActionSpace</code> (e.g. discrete Δ) for RL.</div>
+        </div>
+        <ul class="points">
+          <li>Reactive: Step / Relative / Absolute actions as effects.</li>
+          <li>Learning chooses from a space, then enact + update.</li>
+        </ul>
+      </div>
+      <div class="context">
+        <h3>Effects hang off decision subtypes</h3>
+        <pre class="mermaid">flowchart TB
+  R[ReactiveRuleProcedure]
+  S[ScheduledProcedure]
+  L[LearningProcedure]
+  A[ActionSpec]
+  AS[ActionSpace]
+  R --> A
+  S --> A
+  L --> AS
+  style A fill:#aff5b4
+  style AS fill:#aff5b4</pre>
+        <p class="blurb">Same enact step in the cycle; different payload depending on the decision kind.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 COMPOSITION -->
+  <section class="slide" data-title="Composition">
+    <div class="slide-grid">
+      <div class="focus">
+        <div class="eyebrow">Change 7 · Logical composition</div>
+        <h2>Two composition layers</h2>
+        <p class="lede">Boolean composition of <em>conditions</em> stays on triggers; composition of <em>decision procedures</em> is a new first-class concept.</p>
+        <div class="change">
+          <div class="box before"><strong>SPD 1.0</strong> Composed triggers (AND/OR/XOR); no clean composite control law.</div>
+          <div class="box after"><strong>Elasticity 2.0</strong> <code>ComposedTrigger</code> <em>and</em> <code>CompositeProcedure</code> (PRIORITY / AND / OR).</div>
+        </div>
+        <ul class="points">
+          <li>Trigger trees: nest comparison/trend under AND/OR/XOR.</li>
+          <li>CompositeProcedure: nest reactive/learning/scheduled under one decision.</li>
+          <li>Runtime still must define AND/OR on <em>actions</em> carefully (questionnaire item).</li>
+        </ul>
+      </div>
+      <div class="context">
+        <h3>Composition inside the policy branch</h3>
+        <pre class="mermaid">flowchart TB
+  EP[ElasticityPolicy]
+  CP[CompositeProcedure]
+  CT[ComposedTrigger]
+  R1[Reactive child]
+  R2[Reactive child]
+  EP --> CP
+  CP --> R1
+  CP --> R2
+  R1 --> CT
+  style CP fill:#aff5b4
+  style CT fill:#aff5b4</pre>
+        <p class="blurb">Composition is under decisions — not a logical formula over ScalableGroups.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8 CONSTRAINTS -->
+  <section class="slide" data-title="Constraints">
+    <div class="slide-grid">
+      <div class="focus">
+        <div class="eyebrow">Change 8 · Constraints</div>
+        <h2>Group vs policy constraints</h2>
+        <p class="lede">Limits that belong to the scalable set (size, thrashing) are separated from limits on a controller (cooldown, interval windows).</p>
+        <div class="change">
+          <div class="box before"><strong>SPD 1.0</strong> Constraints mixed on policies / targets with ambiguous ownership.</div>
+          <div class="box after"><strong>Elasticity 2.0</strong> <code>GroupConstraint</code> on <code>ScalableGroup</code>; <code>PolicyConstraint</code> on <code>ElasticityPolicy</code>.</div>
+        </div>
+        <ul class="points">
+          <li>Clearer filter chain before enact.</li>
+          <li>Still no first-class inter-group coupling constraint (open design question).</li>
+        </ul>
+      </div>
+      <div class="context">
+        <h3>Constraints on both branches</h3>
+        <pre class="mermaid">flowchart LR
+  SG[ScalableGroup]
+  EP[ElasticityPolicy]
+  GC[GroupConstraint]
+  PC[PolicyConstraint]
+  SG --> GC
+  EP --> PC
+  EP -.-> SG
+  style GC fill:#aff5b4
+  style PC fill:#aff5b4</pre>
+        <p class="blurb">Architecture branch carries group limits; policy branch carries controller limits.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9 MIXED TARGETS -->
+  <section class="slide" data-title="Mixed targets">
+    <div class="slide-grid">
+      <div class="focus">
+        <div class="eyebrow">Change 9 · Cross-pattern architectures</div>
+        <h2>Antinomical XOR lifted</h2>
+        <p class="lede">SPD forbade mixing infrastructure and service/consumer targets. Elasticity allows multiple binding kinds in one viewpoint — with profile discipline.</p>
+        <div class="change">
+          <div class="box before"><strong>SPD 1.0</strong> Hard OCL antinomical XOR between target kinds.</div>
+          <div class="box after"><strong>Elasticity 2.0</strong> Allowed structurally; profiles <code>SinglePatternOnly</code> vs <code>AllowMixedTargets</code>.</div>
+        </div>
+        <ul class="points">
+          <li>Needed for PersonaRAG-style systems (GPU pool + replicas + workers).</li>
+          <li>Enactment/QVTo for mixed patterns is still a runtime gap — validity matter.</li>
+        </ul>
+      </div>
+      <div class="context">
+        <h3>Many groups, many policies</h3>
+        <pre class="mermaid">flowchart TB
+  SA[ScalableArchitecture]
+  G1[Infra group]
+  G2[Service group]
+  G3[Consumer group]
+  P1[Policy]
+  P2[Policy]
+  P3[Policy]
+  SA --> G1
+  SA --> G2
+  SA --> G3
+  P1 --> G1
+  P2 --> G2
+  P3 --> G3
+  style SA fill:#aff5b4</pre>
+        <p class="blurb">Independence is default; coupling is not yet a metamodel element.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10 CYCLE + NEXT -->
+  <section class="slide" data-title="Next">
+    <div class="slide-grid">
+      <div class="focus">
+        <div class="eyebrow">Shared cycle · what to do next</div>
+        <h2>One control cycle, many decision kinds</h2>
+        <p class="lede">Across reactive, scheduled, and learning policies the intended loop is the same.</p>
+        <pre class="mermaid">flowchart LR
+          O[Observe] --> D[Decide]
+          D --> F[Filter constraints]
+          F --> E[Enact]
+          E --> L[Learn optional]
+          L --> O</pre>
+        <ul class="points">
+          <li>Abstract syntax is largely in place on this branch.</li>
+          <li>Semantics, quirks, and a few structural choices are what the questionnaire asks you to keep or rethink.</li>
+        </ul>
+        <div class="end-actions">
+          <a class="cta primary" href="METAMODEL-DESIGN-QUESTIONNAIRE.html">Continue to design questionnaire →</a>
+          <a class="cta" href="METAMODEL-EXPLORER.html">Metamodel explorer</a>
+          <a class="cta" href="SPD-TO-ELASTICITY.html">SPD → Elasticity examples</a>
+          <a class="cta" href="REDESIGN.md">REDESIGN.md</a>
+          <a class="cta" href="COMPARISON.md">COMPARISON.md</a>
+        </div>
+      </div>
+      <div class="context">
+        <h3>Map of the briefing</h3>
+        <pre class="mermaid">flowchart TB
+          R[Root split]
+          G[ScalableGroup]
+          B[Catalog + applications]
+          H[PatternHandlers]
+          D[DecisionProcedure]
+          O[Observations]
+          A[Actions]
+          C[Composition]
+          X[Constraints]
+          M[Mixed targets]
+          R --> G --> B --> H
+          R --> D
+          D --> O
+          D --> A
+          D --> C
+          G --> X
+          D --> X
+          G --> M</pre>
+        <p class="blurb">Each node above was one slide. The questionnaire walks the same decisions with alternatives.</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="hint">
+  Keyboard: <kbd>←</kbd> previous · <kbd>→</kbd> / <kbd>Space</kbd> next · <kbd>Home</kbd> first · <kbd>End</kbd> last
+</footer>
+
+<script>
+const slides = [...document.querySelectorAll('.slide')];
+const dots = document.getElementById('dots');
+slides.forEach((_, i) => {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.title = slides[i].dataset.title || `Slide ${i + 1}`;
+  b.addEventListener('click', () => go(i));
+  dots.appendChild(b);
+});
+
+let idx = Math.max(0, (parseInt(location.hash.slice(1), 10) || 1) - 1);
+if (idx >= slides.length) idx = 0;
+
+function go(i) {
+  idx = (i + slides.length) % slides.length;
+  if (window.__showSlide) window.__showSlide(idx);
+  else {
+    slides.forEach((s, j) => s.classList.toggle('active', j === idx));
+    document.getElementById('counter').textContent = `${idx + 1} / ${slides.length}`;
+  }
+}
+
+document.getElementById('prev').onclick = () => go(idx - 1);
+document.getElementById('next').onclick = () => go(idx + 1);
+
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); go(idx + 1); }
+  if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(idx - 1); }
+  if (e.key === 'Home') { e.preventDefault(); go(0); }
+  if (e.key === 'End') { e.preventDefault(); go(slides.length - 1); }
+});
+
+// If mermaid module already painted via __showSlide, sync idx; else show locally then retry
+go(idx);
+const boot = setInterval(() => {
+  if (window.__showSlide) { clearInterval(boot); go(idx); }
+}, 50);
+</script>
+</body>
+</html>

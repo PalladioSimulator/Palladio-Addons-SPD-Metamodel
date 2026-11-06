@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>SPD → Elasticity — simple examples</title>
+<script type="module">
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+  mermaid.initialize({
+    startOnLoad: false,
+    theme: 'base',
+    securityLevel: 'loose',
+    themeVariables: {
+      primaryColor: '#ffffff',
+      primaryTextColor: '#1f2328',
+      primaryBorderColor: '#8b949e',
+      lineColor: '#57606a',
+      secondaryColor: '#f6f8fa',
+      tertiaryColor: '#ddf4ff',
+      fontFamily: 'IBM Plex Sans, Segoe UI, sans-serif',
+      fontSize: '13px'
+    }
+  });
+
+  const EXAMPLES = [
+    {
+      id: 'infra',
+      title: 'Infrastructure ASG',
+      blurb: 'Classic reactive scale-out/in on a resource-container pool — the SPD ElasticInfrastructure case.',
+      files: {
+        before: 'examples/before-spd/InfrastructureSPD.xmi',
+        after: 'examples/after-elasticity/InfrastructureReactive.elasticity'
+      },
+      map: [
+        ['SPD', 'ElasticityViewpoint'],
+        ['ElasticInfrastructure', 'ScalableGroup + INFRASTRUCTURE_POOL'],
+        ['unit="…#_rc_app"', 'RoleFilling → catalog unit role'],
+        ['(implicit pattern)', 'PatternApplication → _pd_infraPool'],
+        ['ScalingPolicy', 'ElasticityPolicy + ReactiveRuleProcedure'],
+        ['SimpleFireOnValue', 'ComparisonTrigger'],
+        ['CPUUtilization', 'ObservationSpec(metric=CPU_UTILIZATION)'],
+        ['StepAdjustment', 'StepAction']
+      ],
+      takeaway: 'Target kind leaves the EClass hierarchy: the group applies a catalog PatternDefinition and only fills elementRefs.',
+      before: `<!-- SPD 1.0 -->
+<spd:SPD entityName="InfrastructureSPD">
+  <targetGroups xsi:type="targets:ElasticInfrastructure"
+      id="_tg_infra" entityName="AppASG"
+      unit="default.resourceenvironment#_rc_app"/>
+
+  <scalingPolicies id="scaleOut" targetGroup="//@targetGroups.0">
+    <adjustmentType xsi:type="adjustments:StepAdjustment"
+        stepValue="1"/>
+    <scalingTrigger xsi:type="triggers:SimpleFireOnValue"
+        relationalOperator="GreaterThan">
+      <stimulus xsi:type="stimuli:CPUUtilization"
+          aggregationOverElements="MAX"/>
+      <expectedValue xsi:type="expectations:ExpectedPercentage"
+          value="80.0"/>
+    </scalingTrigger>
+  </scalingPolicies>
+  <!-- scaleIn: step -1, CPU AVERAGE < 30% -->
+</spd:SPD>`,
+      after: `<!-- Elasticity 2.0 -->
+<elasticity:ElasticityViewpoint entityName="InfrastructureSPD">
+  <scalableArchitecture>
+    <groups id="_tg_infra" entityName="AppASG"
+        cardinalitySemantics="INFRASTRUCTURE_POOL">
+      <patternApplication
+          definition="…/pcm-well-known.elasticitycatalog#_pd_infraPool">
+        <roleFillings
+            role="…catalog#_rt_infra_unit"
+            elementRef="default.resourceenvironment#_rc_app"
+            elementKind="RESOURCE_CONTAINER"/>
+      </patternApplication>
+    </groups>
+  </scalableArchitecture>
+
+  <policySet>
+    <policies id="scaleOut" target="//@scalableArchitecture/@groups.0">
+      <decision xsi:type="policies:ReactiveRuleProcedure">
+        <trigger xsi:type="reactive:ComparisonTrigger"
+            relationalOperator="GreaterThan">
+          <observation metric="CPU_UTILIZATION"
+              aggregation="MAX"/>
+          <expected xsi:type="reactive:ExpectedPercentage"
+              value="80.0"/>
+        </trigger>
+        <effect xsi:type="actions:StepAction" stepValue="1"/>
+      </decision>
+    </policies>
+  </policySet>
+</elasticity:ElasticityViewpoint>`,
+      diagram: `flowchart LR
+  subgraph spd [SPD]
+    EI[ElasticInfrastructure]
+    SP[ScalingPolicy]
+    ST[CPUUtilization EClass]
+    EI --- SP
+    SP --- ST
+  end
+  subgraph el [Elasticity]
+    SG[ScalableGroup]
+    PA[PatternApplication]
+    PD[_pd_infraPool]
+    RF[RoleFilling unit]
+    RP[ReactiveRuleProcedure]
+    OBS[ObservationSpec]
+    SG --> PA --> PD
+    PA --> RF
+    RP --> OBS
+  end
+  spd -->|migrate| el`
+    },
+    {
+      id: 'service',
+      title: 'Service replicas + LB',
+      blurb: 'SPD ServiceGroup only carried the assembly. Load-balancer wiring lived in the semantic model — Elasticity surfaces it as a catalog hint.',
+      files: { before: '(synthetic SPD fragment)', after: 'FuzzyQLearning / CloudNativeShop groups' },
+      map: [
+        ['ServiceGroup', 'ScalableGroup + HOMOGENEOUS_REPLICA'],
+        ['unitAssembly', 'RoleFilling → _rt_replica_unit'],
+        ['(implicit)', 'PatternApplication → _pd_assemblyReplica'],
+        ['ServiceGroupCfg.loadBalancingAssembly', 'Optional RoleFilling loadBalancer'],
+        ['(LB only at runtime)', 'Design-time role + sidecar enactment']
+      ],
+      takeaway: 'LB is an optional catalog role, not a separate hint. Enactment/analysis/composition live in the pattern sidecar.',
+      before: `<!-- SPD 1.0 design-time -->
+<targetGroups xsi:type="targets:ServiceGroup"
+    id="_svc" entityName="ProcessingService"
+    unitAssembly="default.system#_assembly_processing"/>
+
+<!-- LB only in semantic model (not in .spd) -->
+<!-- ServiceGroupCfg.loadBalancingAssembly = …#_assembly_lb -->`,
+      after: `<!-- Elasticity 2.0 -->
+<groups id="_svc" entityName="ProcessingService"
+    cardinalitySemantics="HOMOGENEOUS_REPLICA">
+  <patternApplication
+      definition="…catalog#_pd_assemblyReplica">
+    <roleFillings role="…catalog#_rt_replica_unit"
+        elementRef="default.system#_assembly_processing"
+        elementKind="ASSEMBLY_CONTEXT"/>
+    <roleFillings role="…catalog#_rt_replica_lb"
+        elementRef="default.system#_assembly_lb"
+        elementKind="ASSEMBLY_CONTEXT"/>
+  </patternApplication>
+</groups>
+<!-- + specs/elasticity.pcm.assemblyReplica.patternspec.md -->`,
+      diagram: `flowchart TB
+  subgraph spd [SPD]
+    SG[ServiceGroup unitAssembly]
+    SEM[Semantic LB wiring]
+    SG -.-> SEM
+  end
+  subgraph el [Elasticity]
+    APP[PatternApplication]
+    CAT[Catalog roles incl LB]
+    SPEC[patternspec sidecar]
+    APP --> CAT
+    CAT --> SPEC
+  end
+  spd -->|migrate| el`
+    },
+    {
+      id: 'consumer',
+      title: 'Competing consumers',
+      blurb: 'Worker pool draining a queue — SPD CompetingConsumersGroup maps to the competingConsumer catalog definition.',
+      files: { before: '(synthetic SPD fragment)', after: 'CloudNativeShop / PersonalizedAI groups' },
+      map: [
+        ['CompetingConsumersGroup', 'ScalableGroup + CONSUMER_POOL'],
+        ['unitAssembly', 'RoleFilling → _rt_cc_unit'],
+        ['queue / usageScenario', 'Optional RoleFillings'],
+        ['(implicit)', 'PatternApplication → _pd_competingConsumer'],
+        ['broker (semantic)', 'Optional RoleFilling broker']
+      ],
+      takeaway: 'Optional roles (queue, usageScenario, broker) are declared once on the PatternDefinition; instances fill only what they need. Sidecar holds enactment + composition.',
+      before: `<!-- SPD 1.0 -->
+<targetGroups xsi:type="targets:CompetingConsumersGroup"
+    id="_tg_orders" entityName="OrderWorkers"
+    unitAssembly="shop.system#_assembly_order_worker"/>
+<!-- queue / usage / broker often only in semantic cfg -->`,
+      after: `<!-- Elasticity 2.0 -->
+<groups id="_tg_orders" entityName="OrderWorkers"
+    cardinalitySemantics="CONSUMER_POOL">
+  <patternApplication
+      definition="…catalog#_pd_competingConsumer">
+    <roleFillings role="…catalog#_rt_cc_unit"
+        elementRef="shop.system#_assembly_order_worker"
+        elementKind="ASSEMBLY_CONTEXT"/>
+    <roleFillings role="…catalog#_rt_cc_queue"
+        elementRef="shop.repository#_pr_order_queue"
+        elementKind="PASSIVE_RESOURCE"/>
+    <roleFillings role="…catalog#_rt_cc_usage"
+        elementRef="shop.usagemodel#_us_order_drain"
+        elementKind="USAGE_SCENARIO"/>
+    <roleFillings role="…catalog#_rt_cc_broker"
+        elementRef="shop.system#_assembly_order_broker"
+        elementKind="ASSEMBLY_CONTEXT"/>
+  </patternApplication>
+</groups>`,
+      diagram: `flowchart LR
+  subgraph spd [SPD]
+    CCG[CompetingConsumersGroup]
+  end
+  subgraph cat [Catalog]
+    PD[_pd_competingConsumer]
+    U[unit]
+    Q[queue]
+    US[usageScenario]
+    B[broker]
+    PD --- U
+    PD --- Q
+    PD --- US
+    PD --- B
+  end
+  subgraph el [Application]
+    FILL[RoleFillings]
+  end
+  CCG -->|migrate| PD
+  PD --> FILL`
+    },
+    {
+      id: 'learning',
+      title: 'Learning policy',
+      blurb: 'SPD required trigger + adjustment on every ScalingPolicy. Fuzzy Q-Learning had no clean home — Elasticity makes LearningProcedure first-class.',
+      files: {
+        before: 'Palladio-Addons-Elasticity-Metamodel (fork)',
+        after: 'examples/after-elasticity/FuzzyQLearning.elasticity'
+      },
+      map: [
+        ['ScalingPolicy (mandatory trigger+adj)', 'DecisionProcedure subtype'],
+        ['ModelBasedScalingPolicy (fork)', 'LearningProcedure'],
+        ['FuzzyQLearningModel', 'algorithm: FuzzyQLearning'],
+        ['stimuli as EClasses', 'ObservationSpec*'],
+        ['awkward EInt adjustment', 'DiscreteStepActionSpace'],
+        ['(same ServiceGroup)', 'Same ScalableGroup + catalog app']
+      ],
+      takeaway: 'Reactive and learning share ScalableGroup, catalog attachment, and constraints — only the decision law changes.',
+      before: `<!-- SPD 1.0 cannot express this cleanly -->
+<!-- Sibling fork bolted learning on as: -->
+ModelBasedScalingPolicy
+  └── model: FuzzyQLearningModel
+        ├── workload / response-time stimuli
+        └── adjustment: EInt   // awkward
+
+<!-- Still forced into ScalingPolicy shape
+     that expects trigger + AdjustmentType -->`,
+      after: `<!-- Elasticity 2.0 -->
+<policies id="fuzzy_q"
+    target="//@scalableArchitecture/@groups.0">
+  <decision xsi:type="policies:LearningProcedure"
+      interval="30.0">
+    <observations metric="OPERATION_RESPONSE_TIME"
+        scope="PCM_ELEMENT" aggregation="AVERAGE"
+        pcmElementRef="…#_op_process"/>
+    <observations metric="NUMBER_OF_ELEMENTS"
+        scope="TARGET_GROUP_AGGREGATE"/>
+    <actionSpace xsi:type="actions:DiscreteStepActionSpace"
+        minDelta="-2" maxDelta="2"/>
+    <reward xsi:type="learning:ResponseTimeTargetReward"
+        targetResponseTime="0.5" …/>
+    <hyperParameters learningRate="0.7"
+        discountFactor="0.5" epsilon="0.01"/>
+    <algorithm xsi:type="learning:FuzzyQLearning"/>
+  </decision>
+</policies>`,
+      diagram: `flowchart TB
+  subgraph spd [SPD limitation]
+    SP[ScalingPolicy]
+    T[trigger required]
+    A[adjustment required]
+    SP --- T
+    SP --- A
+    RL[RL / model-based]
+    RL -.->|no clean slot| SP
+  end
+  subgraph el [Elasticity]
+    EP[ElasticityPolicy]
+    DP[DecisionProcedure]
+    RR[ReactiveRuleProcedure]
+    LP[LearningProcedure]
+    EP --> DP
+    DP <|-- RR
+    DP <|-- LP
+  end
+  spd -->|redesign| el`
+    }
+  ];
+
+  function esc(s) {
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  /** Light XML highlight: comments, tags, attrs */
+  function highlight(src) {
+    let h = esc(src);
+    h = h.replace(/(&lt;!--[\s\S]*?--&gt;)/g, '<span class="c">$1</span>');
+    h = h.replace(/(&lt;\/?)([\w:.-]+)/g, '$1<span class="t">$2</span>');
+    h = h.replace(/\b([\w:.-]+)="([^"]*)"/g, '<span class="a">$1</span>=<span class="s">"$2"</span>');
+    return h;
+  }
+
+  async function paintDiagram(src) {
+    const host = document.getElementById('diagram');
+    host.innerHTML = `<pre class="mermaid">${src}</pre>`;
+    await mermaid.run({ nodes: [host.querySelector('.mermaid')] });
+  }
+
+  function render(ex) {
+    document.getElementById('blurb').textContent = ex.blurb;
+    document.getElementById('takeaway').textContent = ex.takeaway;
+    document.getElementById('file-before').textContent = ex.files.before;
+    document.getElementById('file-after').textContent = ex.files.after;
+    document.getElementById('code-before').innerHTML = highlight(ex.before);
+    document.getElementById('code-after').innerHTML = highlight(ex.after);
+
+    const mapEl = document.getElementById('map');
+    mapEl.innerHTML = ex.map.map(([from, to]) =>
+      `<div class="row"><span class="from">${esc(from)}</span><span class="arrow">→</span><span class="to">${esc(to)}</span></div>`
+    ).join('');
+
+    document.querySelectorAll('#tabs button').forEach((b) => {
+      b.classList.toggle('active', b.dataset.id === ex.id);
+    });
+    history.replaceState(null, '', `#${ex.id}`);
+    paintDiagram(ex.diagram);
+  }
+
+  const tabs = document.getElementById('tabs');
+  EXAMPLES.forEach((ex) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.id = ex.id;
+    b.textContent = ex.title;
+    b.addEventListener('click', () => render(ex));
+    tabs.appendChild(b);
+  });
+
+  const start = EXAMPLES.find((e) => e.id === location.hash.slice(1)) || EXAMPLES[0];
+  render(start);
+</script>
+<style>
+  :root {
+    --bg: #eef1f4;
+    --panel: #ffffff;
+    --border: #d0d7de;
+    --text: #1f2328;
+    --muted: #5b6b7c;
+    --accent: #0969da;
+    --spd: #8250df;
+    --el: #1a7f37;
+    --spd-bg: #fbefff;
+    --el-bg: #dafbe1;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+  header {
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    padding: 12px 18px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 5;
+  }
+  header h1 { margin: 0; font-size: 1.05rem; flex: 1; min-width: 14rem; }
+  header a {
+    border: 1px solid var(--border); background: #f6f8fa; border-radius: 8px;
+    padding: 7px 12px; font-size: 0.85rem; color: inherit; text-decoration: none;
+  }
+  header a.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  #tabs {
+    display: flex; gap: 8px; flex-wrap: wrap;
+    padding: 14px 18px 0;
+  }
+  #tabs button {
+    border: 1px solid var(--border); background: var(--panel); border-radius: 999px;
+    padding: 8px 14px; font: inherit; font-size: 0.88rem; cursor: pointer; color: var(--muted);
+  }
+  #tabs button.active {
+    background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600;
+  }
+  .intro {
+    padding: 10px 18px 14px;
+    color: var(--muted);
+    font-size: 0.95rem;
+    max-width: 70rem;
+  }
+  .intro strong { color: var(--text); }
+  .layout {
+    display: grid;
+    grid-template-columns: 1.2fr 0.8fr;
+    gap: 14px;
+    padding: 0 18px 24px;
+    align-items: start;
+  }
+  @media (max-width: 980px) {
+    .layout { grid-template-columns: 1fr; }
+  }
+  .codes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  @media (max-width: 720px) {
+    .codes { grid-template-columns: 1fr; }
+  }
+  .pane {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    min-width: 0;
+  }
+  .pane .bar {
+    display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.8rem; font-weight: 600;
+  }
+  .pane.spd .bar { background: var(--spd-bg); color: var(--spd); }
+  .pane.el .bar { background: var(--el-bg); color: var(--el); }
+  .pane .bar .file {
+    font-weight: 400; color: var(--muted); font-size: 0.72rem;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 55%;
+  }
+  pre.code {
+    margin: 0; padding: 12px 14px;
+    font-family: "IBM Plex Mono", "SF Mono", ui-monospace, monospace;
+    font-size: 0.72rem; line-height: 1.45;
+    overflow: auto; max-height: min(62vh, 560px);
+    white-space: pre;
+  }
+  .c { color: #6e7781; font-style: italic; }
+  .t { color: #0550ae; }
+  .a { color: #953800; }
+  .s { color: #0a3069; }
+  .side { display: flex; flex-direction: column; gap: 12px; }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+  }
+  .card h2 {
+    margin: 0 0 8px; font-size: 0.85rem; text-transform: uppercase;
+    letter-spacing: 0.04em; color: var(--muted); font-weight: 600;
+  }
+  #map { display: flex; flex-direction: column; gap: 6px; }
+  #map .row {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 8px; align-items: center;
+    font-size: 0.8rem;
+  }
+  #map .from {
+    background: var(--spd-bg); color: #4c2889; border-radius: 6px;
+    padding: 5px 8px; font-family: "IBM Plex Mono", monospace; font-size: 0.72rem;
+  }
+  #map .to {
+    background: var(--el-bg); color: #0e4f1c; border-radius: 6px;
+    padding: 5px 8px; font-family: "IBM Plex Mono", monospace; font-size: 0.72rem;
+  }
+  #map .arrow { color: var(--muted); text-align: center; }
+  #takeaway {
+    margin: 0; font-size: 0.9rem; line-height: 1.45; color: var(--text);
+  }
+  #diagram {
+    background: #f6f8fa; border-radius: 8px; padding: 8px;
+    overflow: auto; min-height: 140px;
+  }
+  #diagram .mermaid { margin: 0; }
+  footer {
+    padding: 8px 18px 20px; color: var(--muted); font-size: 0.8rem;
+  }
+  footer a { color: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <h1>SPD → Elasticity — simple examples</h1>
+  <a href="METAMODEL-CHANGES-SLIDES.html">Intro slides</a>
+  <a href="PATTERN-CATALOG.md">Pattern catalog</a>
+  <a class="primary" href="METAMODEL-DESIGN-QUESTIONNAIRE.html">Questionnaire</a>
+</header>
+
+<nav id="tabs" aria-label="Examples"></nav>
+<p class="intro" id="blurb"></p>
+
+<div class="layout">
+  <div class="codes">
+    <div class="pane spd">
+      <div class="bar"><span>Before · SPD 1.0</span><span class="file" id="file-before"></span></div>
+      <pre class="code" id="code-before"></pre>
+    </div>
+    <div class="pane el">
+      <div class="bar"><span>After · Elasticity 2.0</span><span class="file" id="file-after"></span></div>
+      <pre class="code" id="code-after"></pre>
+    </div>
+  </div>
+
+  <aside class="side">
+    <div class="card">
+      <h2>Concept map</h2>
+      <div id="map"></div>
+    </div>
+    <div class="card">
+      <h2>Structure</h2>
+      <div id="diagram"></div>
+    </div>
+    <div class="card">
+      <h2>Takeaway</h2>
+      <p id="takeaway"></p>
+    </div>
+  </aside>
+</div>
+
+<footer>
+  Full write-up: <a href="COMPARISON.md">COMPARISON.md</a> ·
+  Migrator: <code>migration/migrate_spd_to_elasticity.py</code> ·
+  Catalog: <a href="../catalog/pcm-well-known.elasticitycatalog">pcm-well-known.elasticitycatalog</a>
+</footer>
+</body>
+</html>

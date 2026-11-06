@@ -214,7 +214,7 @@
       <h2>Reading the graph</h2>
       <p>Policies on the upper lane; scalable targets below. An edge is <code>ElasticityPolicy.target → ScalableGroup</code>.</p>
       <h3>Rationale on hover</h3>
-      <p>Each edge explains the plant, the control law, and why that pairing fits the shop.</p>
+      <p>Each edge explains the scaling target, the control law, and why that pairing fits the shop.</p>
       <h3>Profile</h3>
       <p><code>AllowMixedTargets</code> — see <a href="QUIRKS-ELASTICITY.md">QUIRKS-ELASTICITY.md</a>.</p>
     </aside>
@@ -261,7 +261,7 @@
         Placement of service replicas onto app VMs is allocation (dotted), not a shared target.
       </div>
       <h3>Hover</h3>
-      <p>Dashed blue edges = binding / hint / stimulus map. Hover for which PCM role feeds which plant and why they stay independent.</p>
+      <p>Dashed blue edges = binding / hint / stimulus map. Hover for which PCM role feeds which scalable group and why they stay independent.</p>
       <h3>PCM packages (synthetic)</h3>
       <p><code>shop.resourceenvironment</code>, <code>shop.system</code>, <code>shop.repository</code>, <code>shop.usagemodel</code> — refs only in the .elasticity file.</p>
     </aside>
@@ -405,73 +405,73 @@ const rationales = {
   '_pol_app_out|_tg_app_asg': {
     title: 'AppCpuScaleOut → AppServerASG',
     why: 'App VMs are the shared compute pool for co-located services. High peak CPU on any host means the pool is saturated; adding a homogeneous host restores headroom.',
-    plant: 'Infrastructure pool cloned from #_rc_app_template, linked via LAN hint.',
+    target: 'Infrastructure pool cloned from #_rc_app_template, linked via LAN hint.',
     decision: 'Threshold on MAX CPU — sensitive to hot spots.'
   },
   '_pol_app_in|_tg_app_asg': {
     title: 'AppCpuScaleIn → AppServerASG',
     why: 'When average CPU stays low, oversized pools waste cost. Stricter cooldown than scale-out avoids flap (pairs with ThrashingConstraint).',
-    plant: 'Same ASG; size clamped 2–12.',
+    target: 'Same ASG; size clamped 2–12.',
     decision: 'AVG CPU < 25% → remove one host.'
   },
   '_pol_cache_night|_tg_cache': {
     title: 'CacheNightShrink → CacheCluster',
     why: 'Cache demand collapses overnight. Scheduled absolute goal is clearer than reactive scale-in for diurnal load.',
-    plant: 'Small infra pool for cache nodes — separate from AppServerASG.',
+    target: 'Small infra pool for cache nodes — separate from AppServerASG.',
     decision: 'ScheduledProcedure + IntervalConstraint night window.'
   },
   '_pol_cache_mem|_tg_cache': {
     title: 'CacheMemoryScaleOut → CacheCluster',
-    why: 'Cache pressure shows up as memory, not CPU. Independent plant from the app ASG.',
-    plant: 'Dedicated cache ResourceContainer template.',
+    why: 'Cache pressure shows up as memory, not CPU. Independent scalable group from the app ASG.',
+    target: 'Dedicated cache ResourceContainer template.',
     decision: 'Reactive memory threshold.'
   },
   '_pol_web_rt|_tg_web': {
     title: 'WebResponseTimeScaleOut → WebFrontend',
-    why: 'Browse latency is the storefront SLO. Horizontal replicas behind an LB are the right plant.',
-    plant: 'Web assembly replicas + LB.',
+    why: 'Browse latency is the storefront SLO. Horizontal replicas behind an LB are the right scaling target.',
+    target: 'Web assembly replicas + LB.',
     decision: 'OperationResponseTime on browseHome > 0.8s.'
   },
   '_pol_web_composed|_tg_web': {
     title: 'WebLoadComposedScaleOut → WebFrontend',
     why: 'RT may still be OK while concurrent tasks explode. Composed OR covers CPU or task backlog.',
-    plant: 'Same WebFrontend group.',
+    target: 'Same WebFrontend group.',
     decision: 'ComposedTrigger OR (CPU, TASK_COUNT).'
   },
   '_pol_pay_rl|_tg_pay': {
     title: 'PaymentFuzzyQLearning → PaymentService',
     why: 'AuthorizePayment has a tight SLO. Learning should not share thresholds with browsing traffic.',
-    plant: 'Payment replicas + LB; thrashing 180s.',
+    target: 'Payment replicas + LB; thrashing 180s.',
     decision: 'FuzzyQLearning with ResponseTimeTargetReward.'
   },
   '_pol_cat_sarsa|_tg_catalog': {
     title: 'CatalogFuzzySARSA → CatalogService',
     why: 'Search is bursty and cost-sensitive — different algorithm/reward than payment, same replica pattern.',
-    plant: 'Catalog replicas + LB.',
+    target: 'Catalog replicas + LB.',
     decision: 'FuzzySARSA + WeightedMultiObjectiveReward.'
   },
   '_pol_ord_q|_tg_orders': {
     title: 'OrderQueueScaleOut → OrderWorkers',
-    why: 'Async orders: plant is a competing-consumer pool draining a PassiveResource queue.',
-    plant: 'Order worker assemblies + queue + broker.',
+    why: 'Async orders: scalable group is a competing-consumer pool draining a PassiveResource queue.',
+    target: 'Order worker assemblies + queue + broker.',
     decision: 'QUEUE_LENGTH > 50 → +2 workers.'
   },
   '_pol_ord_in|_tg_orders': {
     title: 'OrderQueueScaleIn → OrderWorkers',
     why: 'When the backlog clears, shrink workers — cardinality follows queue depth, not infra CPU.',
-    plant: 'Same OrderWorkers group.',
+    target: 'Same OrderWorkers group.',
     decision: 'QUEUE_LENGTH < 5 → −1.'
   },
   '_pol_ntf_biz|_tg_notify': {
     title: 'NotifyBusinessHoursFloor → NotificationWorkers',
     why: 'Email/push is diurnal. Scheduled absolute floor at open-of-business.',
-    plant: 'Notification consumer pool — independent of order workers.',
+    target: 'Notification consumer pool — independent of order workers.',
     decision: 'ScheduledProcedure during business-hours interval.'
   },
   '_pol_ntf_q|_tg_notify': {
     title: 'NotifyQueueScaleOut → NotificationWorkers',
     why: 'Campaign spikes still need reactive headroom above the scheduled floor.',
-    plant: 'Same NotificationWorkers group.',
+    target: 'Same NotificationWorkers group.',
     decision: 'QUEUE_LENGTH > 20 → +1.'
   }
 };
@@ -546,7 +546,7 @@ function positionTip(tip, evt, stageId) {
            <div class="meta">${escapeXml(p.law)}</div>
            <div>${escapeXml(info.why)}</div>
            <ul>
-             <li><strong>Plant:</strong> ${escapeXml(info.plant)}</li>
+             <li><strong>Scaling target:</strong> ${escapeXml(info.target)}</li>
              <li><strong>Decision:</strong> ${escapeXml(info.decision)}</li>
              <li><strong>Cooldown / window:</strong> ${escapeXml(p.cooldown)}</li>
            </ul>`
@@ -640,7 +640,7 @@ const mappings = [
   { from: '_rc_app_template', to: '_tg_app_asg', role: 'unit',
     title: 'rc_app_template → AppServerASG',
     why: 'ResourceContainerTemplateBinding.unitResourceContainerRef. Scaling clones this container template into the live resource environment. Exclusive unit of AppServerASG — not shared with CacheCluster.',
-    independence: 'Separate plant from CacheCluster: different template, size bounds, and policies.' },
+    independence: 'Separate scalable group from CacheCluster: different template, size bounds, and policies.' },
   { from: '_link_app_lan', to: '_tg_app_asg', role: 'hint',
     title: 'link_app_lan → AppServerASG (hint)',
     why: 'LinkingResourceHint tells enactment which network to attach cloned containers to (avoids “every link to every host” wiring quirks).',
@@ -653,7 +653,7 @@ const mappings = [
   { from: '_assembly_web', to: '_tg_web', role: 'unit',
     title: 'assembly_web → WebFrontend',
     why: 'AssemblyReplicaBinding.unitAssemblyRef. Cardinality = number of homogeneous web replicas behind the LB.',
-    independence: 'Service plant: scales assemblies, not ResourceContainers. Placement onto app VMs is allocation (dotted), not this binding.' },
+    independence: 'Service scalable group: scales assemblies, not ResourceContainers. Placement onto app VMs is allocation (dotted), not this binding.' },
   { from: '_assembly_web_lb', to: '_tg_web', role: 'hint',
     title: 'assembly_web_lb → WebFrontend (hint)',
     why: 'LoadBalancerHint — enactment rewires connectors when replicas appear/disappear.',
@@ -665,7 +665,7 @@ const mappings = [
 
   { from: '_assembly_payment', to: '_tg_pay', role: 'unit',
     title: 'assembly_payment → PaymentService',
-    why: 'Own AssemblyReplicaBinding. Payment replicas are a separate HOMOGENEOUS_REPLICA plant from Web/Catalog.',
+    why: 'Own AssemblyReplicaBinding. Payment replicas are a separate HOMOGENEOUS_REPLICA scalable group from Web/Catalog.',
     independence: 'Does not share unit with WebFrontend even if co-located on AppServerASG hosts at runtime.' },
   { from: '_assembly_payment_lb', to: '_tg_pay', role: 'hint',
     title: 'assembly_payment_lb → PaymentService (hint)',
@@ -678,7 +678,7 @@ const mappings = [
 
   { from: '_assembly_catalog', to: '_tg_catalog', role: 'unit',
     title: 'assembly_catalog → CatalogService',
-    why: 'Third independent service plant — own size bounds and Fuzzy SARSA policy.',
+    why: 'Third independent service scalable group — own size bounds and Fuzzy SARSA policy.',
     independence: 'Sibling of Web/Payment; no shared ScalableGroup membership.' },
   { from: '_assembly_catalog_lb', to: '_tg_catalog', role: 'hint',
     title: 'assembly_catalog_lb → CatalogService (hint)',
@@ -692,7 +692,7 @@ const mappings = [
   { from: '_assembly_order_worker', to: '_tg_orders', role: 'unit',
     title: 'assembly_order_worker → OrderWorkers',
     why: 'CompetingConsumerBinding.unitAssemblyRef — worker replicas that drain the order queue.',
-    independence: 'CONSUMER_POOL plant; independent of NotificationWorkers and of infra ASGs.' },
+    independence: 'CONSUMER_POOL scalable group; independent of NotificationWorkers and of infra ASGs.' },
   { from: '_pr_order_queue', to: '_tg_orders', role: 'queue',
     title: 'pr_order_queue → OrderWorkers',
     why: 'CompetingConsumerBinding.passiveResourceQueueRef — the backlog the workers compete for. Policies read QUEUE_LENGTH here.',
@@ -700,7 +700,7 @@ const mappings = [
   { from: '_us_order_drain', to: '_tg_orders', role: 'usage',
     title: 'us_order_drain → OrderWorkers',
     why: 'usageScenarioRef — closed workload that models consumer drain behaviour.',
-    independence: 'Usage scenario scoped to this consumer plant.' },
+    independence: 'Usage scenario scoped to this consumer scalable group.' },
   { from: '_assembly_order_broker', to: '_tg_orders', role: 'hint',
     title: 'assembly_order_broker → OrderWorkers (hint)',
     why: 'BrokerHint for connecting new workers to the message path.',
@@ -717,7 +717,7 @@ const mappings = [
   { from: '_us_notify_drain', to: '_tg_notify', role: 'usage',
     title: 'us_notify_drain → NotificationWorkers',
     why: 'Drain usage scenario for notification consumers.',
-    independence: 'Scoped to this plant.' },
+    independence: 'Scoped to this scalable group.' },
   { from: '_assembly_notify_broker', to: '_tg_notify', role: 'hint',
     title: 'assembly_notify_broker → NotificationWorkers (hint)',
     why: 'BrokerHint for notify workers.',
@@ -728,7 +728,7 @@ const mappings = [
 const allocations = [
   { from: '_assembly_web', to: '_rc_app_template',
     title: 'Allocation (runtime): web → app hosts',
-    why: 'In a full PCM allocation, web replicas typically land on AppServerASG containers. That is placement coupling — both plants still decide cardinality independently (Q: hosts vs replicas).' },
+    why: 'In a full PCM allocation, web replicas typically land on AppServerASG containers. That is placement coupling — both scalable groups still decide cardinality independently (Q: hosts vs replicas).' },
   { from: '_assembly_payment', to: '_rc_app_template',
     title: 'Allocation (runtime): payment → app hosts',
     why: 'Payment replicas may share the app host pool. Elasticity still treats PaymentService and AppServerASG as separate ScalableGroups with separate policies.' },
@@ -831,7 +831,7 @@ const allocations = [
      <div>${escapeXml(edge.why)}</div>
      <ul>
        <li>Dotted lines are explanatory only — not in the .elasticity file.</li>
-       <li>Host scaling and replica/worker scaling remain separate decision plants.</li>
+       <li>Host scaling and replica/worker scaling remain separate decision targets.</li>
      </ul>`
   ));
 })();
@@ -898,7 +898,7 @@ const allocations = [
       drivers: 'PaymentFuzzyQLearning action space Δ∈[−2,+2] near maxSize 10.' },
     { id: 'blackfriday', name: 'Black Friday peak', family: 'peak',
       sizes: { app: 12, cache: 6, web: 20, pay: 10, catalog: 16, orders: 24, notify: 8 },
-      story: 'All plants near maxSize — upper-right corner of feasible region.',
+      story: 'All scalable groups near maxSize — upper-right corner of feasible region.',
       drivers: 'Simultaneous reactive + learning fire; size caps bind.' }
   ];
 

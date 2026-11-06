@@ -18,14 +18,27 @@ SPD encodes reactive threshold policies well, but:
 ## Conceptual model
 
 ```
+PatternCatalog                          # shipped pcm-well-known.elasticitycatalog
+  └── PatternDefinition*                # thin ontological types (SPMS-style)
+        ├── patternId                   # → PatternHandler + sidecar spec
+        ├── specRef                     # → catalog/specs/*.patternspec.md
+        └── RoleType*                   # unit, loadBalancer, broker, …
+
+Pattern spec sidecar (not Ecore)        # AT-style completions
+  ├── Structure / Enactment
+  ├── Analysis completion hooks
+  └── Composition (provides/assumes/uses/conflicts)
+
 ElasticityViewpoint
-├── ScalableArchitecture          # plant
+├── localCatalog?                       # research PatternDefinitions
+├── ScalableArchitecture
 │     └── ScalableGroup*
 │           ├── cardinalitySemantics
-│           ├── binding (ArchitecturalBinding)
-│           ├── enactmentHints*
+│           ├── patternApplication      # ontological instance
+│           │     ├── definition → PatternDefinition
+│           │     └── RoleFilling* (all participants)
 │           └── groupConstraints*
-└── ElasticityPolicySet           # controllers
+└── ElasticityPolicySet
       └── ElasticityPolicy*
             ├── target → ScalableGroup
             ├── decision → DecisionProcedure
@@ -36,14 +49,16 @@ ElasticityViewpoint
             └── policyConstraints*
 ```
 
-Shared control cycle: **observe → decide → filter(constraints) → enact → (learn)**.
+Shared control cycle: **observe → decide → filter(constraints) → enact(patternId) → (learn)**.
+
+Architectural attachment = **definition vs application**. Full semantics = **sidecar specs** (see [PATTERN-CATALOG.md](PATTERN-CATALOG.md), [catalog/specs/](../catalog/specs/)).
 
 ## Package map
 
 | Package | Role |
 |---------|------|
 | `core` | `NamedEntity` (PCM Entity–shaped id/name) |
-| `scalable` | Groups, bindings, enactment hints |
+| `scalable` | Groups, thin pattern catalog, applications |
 | `policies` | Policy set, policies, decision procedures |
 | `reactive` | Triggers / expectations (SPD SimpleFire*) |
 | `observations` | MetricKind + ObservationSpec (replaces Stimulus hierarchy) |

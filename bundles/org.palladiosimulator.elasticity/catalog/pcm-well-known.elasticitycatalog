@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Thin PCM pattern catalog for Elasticity 2.0 — RoleTypes only.
+  Full enactment / analysis / composition: see specs/*.patternspec.md (specRef).
+-->
+<scalable:PatternCatalog xmi:version="2.0"
+    xmlns:xmi="http://www.omg.org/XMI"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xmlns:scalable="http://palladiosimulator.org/Elasticity/Scalable/2.0"
+    xsi:schemaLocation="http://palladiosimulator.org/Elasticity/Scalable/2.0 ../model/Elasticity.ecore#//scalable"
+    id="_catalog_pcm" entityName="PCMWellKnownPatterns">
+
+  <definitions xmi:id="_pd_infraPool" id="_pd_infraPool" entityName="InfrastructurePool"
+      patternId="elasticity.pcm.infraPool" defaultCardinalitySemantics="INFRASTRUCTURE_POOL"
+      specRef="specs/elasticity.pcm.infraPool.patternspec.md">
+    <roles xmi:id="_rt_infra_unit" id="_rt_infra_unit" entityName="unit"
+        name="unit" elementKind="RESOURCE_CONTAINER" required="true"/>
+    <roles xmi:id="_rt_infra_environment" id="_rt_infra_environment" entityName="environment"
+        name="environment" elementKind="RESOURCE_ENVIRONMENT" required="false"/>
+    <roles xmi:id="_rt_infra_linking" id="_rt_infra_linking" entityName="linkingResource"
+        name="linkingResource" elementKind="LINKING_RESOURCE" required="false"/>
+  </definitions>
+
+  <definitions xmi:id="_pd_assemblyReplica" id="_pd_assemblyReplica" entityName="AssemblyReplica"
+      patternId="elasticity.pcm.assemblyReplica" defaultCardinalitySemantics="HOMOGENEOUS_REPLICA"
+      specRef="specs/elasticity.pcm.assemblyReplica.patternspec.md">
+    <roles xmi:id="_rt_replica_unit" id="_rt_replica_unit" entityName="unit"
+        name="unit" elementKind="ASSEMBLY_CONTEXT" required="true"/>
+    <roles xmi:id="_rt_replica_lb" id="_rt_replica_lb" entityName="loadBalancer"
+        name="loadBalancer" elementKind="ASSEMBLY_CONTEXT" required="false"/>
+  </definitions>
+
+  <definitions xmi:id="_pd_competingConsumer" id="_pd_competingConsumer" entityName="CompetingConsumer"
+      patternId="elasticity.pcm.competingConsumer" defaultCardinalitySemantics="CONSUMER_POOL"
+      specRef="specs/elasticity.pcm.competingConsumer.patternspec.md">
+    <roles xmi:id="_rt_cc_unit" id="_rt_cc_unit" entityName="unit"
+        name="unit" elementKind="ASSEMBLY_CONTEXT" required="true"/>
+    <roles xmi:id="_rt_cc_queue" id="_rt_cc_queue" entityName="queue"
+        name="queue" elementKind="PASSIVE_RESOURCE" required="false"/>
+    <roles xmi:id="_rt_cc_usage" id="_rt_cc_usage" entityName="usageScenario"
+        name="usageScenario" elementKind="USAGE_SCENARIO" required="false"/>
+    <roles xmi:id="_rt_cc_broker" id="_rt_cc_broker" entityName="broker"
+        name="broker" elementKind="ASSEMBLY_CONTEXT" required="false"/>
+  </definitions>
+
+</scalable:PatternCatalog>

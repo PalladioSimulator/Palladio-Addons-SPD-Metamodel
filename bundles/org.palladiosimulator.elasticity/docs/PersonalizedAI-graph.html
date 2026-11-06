@@ -166,7 +166,7 @@
   <p>
     Synthetic personalised-assistant platform: GPU LLM serving, vector-index hosts, gateway / RAG retriever / reranker
     replicas, plus competing-consumer workers for memory ingest and corpus embedding.
-    Hover edges for plant rationale. Tab&nbsp;3 plots operating configurations in infra×workload scale space.
+    Hover edges for scaling-target rationale. Tab&nbsp;3 plots operating configurations in infra×workload scale space.
     Source: <code>examples/after-elasticity/PersonalizedAI.elasticity</code>.
     Sibling: <a href="CloudNativeShop-graph.html">CloudNativeShop</a>.
   </p>
@@ -208,7 +208,7 @@
       <h3>Domain story</h3>
       <p>Chat hits the gateway → retrieve personal+corpus context → rerank → GPU decode. Side paths: memory events and document embedding queues.</p>
       <h3>Profile</h3>
-      <p><code>AllowMixedTargets</code> — GPU hosts, ANN hosts, and service/consumer plants decide independently.</p>
+      <p><code>AllowMixedTargets</code> — GPU hosts, ANN hosts, and service/consumer groups decide independently.</p>
     </aside>
     <div class="tooltip" id="tip-elasticity"></div>
   </div>
@@ -242,7 +242,7 @@
       <g id="pcm-nodes"></g>
     </svg>
     <aside class="sidebar">
-      <h2>Independent plants</h2>
+      <h2>Independent scalable groups</h2>
       <p>Each <code>ScalableGroup</code> binds one unit. GPU nodes ≠ vector nodes ≠ gateway replicas ≠ workers.</p>
       <div class="callout">
         Gateway / retriever / reranker often allocate onto GPU or CPU hosts, but that is placement — not shared target membership. Memory and embed queues never share workers.
@@ -366,73 +366,73 @@ const rationales = {
   '_pol_gpu_out|_tg_gpu': {
     title: 'GpuUtilScaleOut → GpuInferenceASG',
     why: 'vLLM/TGI-style decode saturates GPU nodes under concurrent chats. Cloning the GPU ResourceContainer template restores KV-cache and batch headroom before TTFT collapses.',
-    plant: 'INFRASTRUCTURE_POOL from #_rc_gpu_template + GPU fabric link hint.',
+    target: 'INFRASTRUCTURE_POOL from #_rc_gpu_template + GPU fabric link hint.',
     decision: 'MAX util > 80% — hot-spot sensitive for multi-tenant inference.'
   },
   '_pol_gpu_in|_tg_gpu': {
     title: 'GpuUtilScaleIn → GpuInferenceASG',
     why: 'Idle GPUs dominate cost. Long cooldown + thrashing constraint avoid flapping when traffic is bursty (tool-calling spikes).',
-    plant: 'Same ASG; size 1–16.',
+    target: 'Same ASG; size 1–16.',
     decision: 'AVG util < 30% → −1 host.'
   },
   '_pol_vec_night|_tg_vector': {
     title: 'VectorOffPeakShrink → VectorIndexCluster',
     why: 'ANN / HNSW residency can shrink overnight when personalisation traffic drops. Scheduled absolute floor is clearer than fighting daytime memory scale-out.',
-    plant: 'Dedicated vector ResourceContainer pool — not the GPU ASG.',
+    target: 'Dedicated vector ResourceContainer pool — not the GPU ASG.',
     decision: 'ScheduledProcedure in off-peak IntervalConstraint.'
   },
   '_pol_vec_mem|_tg_vector': {
     title: 'VectorMemoryScaleOut → VectorIndexCluster',
-    why: 'Index shards spill to memory; pressure is RAM, not GPU FLOPs. Independent infra plant from GpuInferenceASG.',
-    plant: '#_rc_vector_template only.',
+    why: 'Index shards spill to memory; pressure is RAM, not GPU FLOPs. Independent infra scalable group from GpuInferenceASG.',
+    target: '#_rc_vector_template only.',
     decision: 'Reactive memory threshold 88%.'
   },
   '_pol_gw_ttft|_tg_gateway': {
     title: 'GatewayTtftScaleOut → LlmGateway',
     why: 'chatCompletion RT proxies time-to-first-token at the edge router. Horizontal gateway replicas behind LB absorb connection & orchestration load without cloning GPUs.',
-    plant: 'HOMOGENEOUS_REPLICA + LoadBalancerHint.',
+    target: 'HOMOGENEOUS_REPLICA + LoadBalancerHint.',
     decision: 'OPERATION_RESPONSE_TIME > 1.2s → relative +40%.'
   },
   '_pol_gw_composed|_tg_gateway': {
     title: 'GatewayLoadComposedScaleOut → LlmGateway',
-    why: 'TTFT can look fine while fan-out task queues explode (RAG+tools). OR trigger covers CPU or task backlog on the same plant.',
-    plant: 'Same LlmGateway group.',
+    why: 'TTFT can look fine while fan-out task queues explode (RAG+tools). OR trigger covers CPU or task backlog on the same scalable group.',
+    target: 'Same LlmGateway group.',
     decision: 'ComposedTrigger OR (CPU, TASK_COUNT).'
   },
   '_pol_ret_rl|_tg_retriever': {
     title: 'RetrieverFuzzyQLearning → RagRetriever',
     why: 'Personal+corpus retrieve is latency-critical for grounding. Learning explores replica Δ from RT, count, and CPU — should not share thresholds with gateway or GPU hosts.',
-    plant: 'Retriever replicas + LB; thrashing 120s.',
+    target: 'Retriever replicas + LB; thrashing 120s.',
     decision: 'FuzzyQLearning, retrieveContext target 0.25s.'
   },
   '_pol_rr_sarsa|_tg_rerank': {
     title: 'RerankerFuzzySARSA → RerankerService',
     why: 'Cross-encoder rerank is expensive per query. SARSA with cost-weighted reward trades passage quality latency vs replica spend.',
-    plant: 'Reranker replicas + LB — sibling of RagRetriever, not the same group.',
+    target: 'Reranker replicas + LB — sibling of RagRetriever, not the same group.',
     decision: 'FuzzySARSA + WeightedMultiObjectiveReward.'
   },
   '_pol_mem_q|_tg_memory': {
     title: 'MemoryQueueScaleOut → MemoryIngestWorkers',
     why: 'User events (clicks, edits, prefs) must land in personal memory before the next chat. Competing consumers drain #_pr_memory_queue — scale workers, not GPUs.',
-    plant: 'CONSUMER_POOL + broker hint.',
+    target: 'CONSUMER_POOL + broker hint.',
     decision: 'QUEUE_LENGTH > 80 → +3.'
   },
   '_pol_mem_in|_tg_memory': {
     title: 'MemoryQueueScaleIn → MemoryIngestWorkers',
     why: 'When the personalisation backlog clears, shrink workers to the floor.',
-    plant: 'Same MemoryIngestWorkers group.',
+    target: 'Same MemoryIngestWorkers group.',
     decision: 'QUEUE_LENGTH < 8 → −1.'
   },
   '_pol_emb_rebuild|_tg_embed': {
     title: 'EmbedRebuildFloor → EmbeddingIndexWorkers',
     why: 'Nightly corpus re-embed / reindex needs a guaranteed worker floor without waiting for queue spikes.',
-    plant: 'Separate consumer pool from memory ingest.',
+    target: 'Separate consumer pool from memory ingest.',
     decision: 'Scheduled absolute 6 during rebuild window.'
   },
   '_pol_emb_q|_tg_embed': {
     title: 'EmbedQueueScaleOut → EmbeddingIndexWorkers',
     why: 'Continuous document ingest still needs reactive headroom above the rebuild floor — same target, two procedures.',
-    plant: 'Same EmbeddingIndexWorkers group.',
+    target: 'Same EmbeddingIndexWorkers group.',
     decision: 'QUEUE_LENGTH > 100 → +2.'
   }
 };
@@ -488,7 +488,7 @@ function positionTip(tip, evt, stageId) {
       tip.style.display = 'block';
       tip.innerHTML = info
         ? `<strong>${escapeXml(info.title)}</strong><div class="meta">${escapeXml(p.law)}</div><div>${escapeXml(info.why)}</div>
-           <ul><li><strong>Plant:</strong> ${escapeXml(info.plant)}</li>
+           <ul><li><strong>Scaling target:</strong> ${escapeXml(info.target)}</li>
                <li><strong>Decision:</strong> ${escapeXml(info.decision)}</li>
                <li><strong>Cooldown / window:</strong> ${escapeXml(p.cooldown)}</li></ul>`
         : `<strong>${escapeXml(p.name)} → ${escapeXml(t.name)}</strong>`;
@@ -553,7 +553,7 @@ const mappings = [
     independence: 'Hint only — fabric is not a second target.' },
   { from: '_rc_vector_template', to: '_tg_vector', role: 'unit',
     title: 'rc_vector_template → VectorIndexCluster',
-    why: 'Own ANN / vector-store host template. Memory-bound plant for index residency.',
+    why: 'Own ANN / vector-store host template. Memory-bound scalable group for index residency.',
     independence: 'No membership overlap with GPU ASG.' },
 
   { from: '_assembly_llm_gateway', to: '_tg_gateway', role: 'unit',
@@ -571,7 +571,7 @@ const mappings = [
 
   { from: '_assembly_rag_retriever', to: '_tg_retriever', role: 'unit',
     title: 'assembly_rag_retriever → RagRetriever',
-    why: 'Personal+corpus retrieval replicas — own HOMOGENEOUS_REPLICA plant.',
+    why: 'Personal+corpus retrieval replicas — own HOMOGENEOUS_REPLICA scalable group.',
     independence: 'Sibling of gateway/reranker; does not share unit with either.' },
   { from: '_assembly_retriever_lb', to: '_tg_retriever', role: 'hint',
     title: 'assembly_retriever_lb → RagRetriever (hint)',
@@ -584,7 +584,7 @@ const mappings = [
 
   { from: '_assembly_reranker', to: '_tg_rerank', role: 'unit',
     title: 'assembly_reranker → RerankerService',
-    why: 'Cross-encoder / LLM-as-reranker replicas — third service plant.',
+    why: 'Cross-encoder / LLM-as-reranker replicas — third service scalable group.',
     independence: 'Independent size bounds and SARSA policy from RagRetriever.' },
   { from: '_assembly_reranker_lb', to: '_tg_rerank', role: 'hint',
     title: 'assembly_reranker_lb → RerankerService (hint)',
@@ -606,7 +606,7 @@ const mappings = [
   { from: '_us_memory_drain', to: '_tg_memory', role: 'usage',
     title: 'us_memory_drain → MemoryIngestWorkers',
     why: 'usageScenarioRef modelling consumer drain.',
-    independence: 'Scoped to this plant.' },
+    independence: 'Scoped to this scalable group.' },
   { from: '_assembly_memory_broker', to: '_tg_memory', role: 'hint',
     title: 'assembly_memory_broker → MemoryIngestWorkers (hint)',
     why: 'BrokerHint for wiring new memory workers.',
@@ -623,7 +623,7 @@ const mappings = [
   { from: '_us_embed_drain', to: '_tg_embed', role: 'usage',
     title: 'us_embed_drain → EmbeddingIndexWorkers',
     why: 'Drain usage for embedding consumers.',
-    independence: 'Scoped to this plant.' },
+    independence: 'Scoped to this scalable group.' },
   { from: '_assembly_embed_broker', to: '_tg_embed', role: 'hint',
     title: 'assembly_embed_broker → EmbeddingIndexWorkers (hint)',
     why: 'BrokerHint for embed workers.',
@@ -639,7 +639,7 @@ const allocations = [
     why: 'Retriever is CPU/ANN-client bound; may talk to VectorIndexCluster over the network without being “in” that infra target.' },
   { from: '_assembly_reranker', to: '_rc_gpu_template',
     title: 'Allocation: reranker → GPU hosts',
-    why: 'Heavy rerankers often share GPU nodes with decode. Co-location ≠ shared ScalableGroup — GPU ASG and RerankerService remain separate plants.' },
+    why: 'Heavy rerankers often share GPU nodes with decode. Co-location ≠ shared ScalableGroup — GPU ASG and RerankerService remain separate scalable groups.' },
   { from: '_assembly_embed_worker', to: '_rc_gpu_template',
     title: 'Allocation: embed workers → GPU hosts',
     why: 'Embedding models may use GPU. Queue-driven worker scaling stays independent of util-driven host scaling.' }
@@ -776,7 +776,7 @@ const allocations = [
       drivers: 'RerankerFuzzySARSA near maxSize 12.' },
     { id: 'full', name: 'Platform-wide peak', family: 'peak',
       sizes: { gpu: 16, vector: 10, gateway: 24, retriever: 20, rerank: 12, memory: 32, embed: 40 },
-      story: 'All plants at maxSize — upper-right corner of feasible region.',
+      story: 'All scalable groups at maxSize — upper-right corner of feasible region.',
       drivers: 'Simultaneous GPU, RAG, and both consumer queues; caps bind.' }
   ];
 

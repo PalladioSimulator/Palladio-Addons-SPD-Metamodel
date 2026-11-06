@@ -22,11 +22,14 @@
 
     <!-- 1. App tier VMs (classic ASG) -->
     <groups id="_tg_app_asg" entityName="AppServerASG" cardinalitySemantics="INFRASTRUCTURE_POOL">
-      <binding xsi:type="scalable:ResourceContainerTemplateBinding"
-          unitResourceContainerRef="shop.resourceenvironment#_rc_app_template"
-          resourceEnvironmentRef="shop.resourceenvironment"/>
-      <enactmentHints xsi:type="scalable:LinkingResourceHint"
-          linkingResourceRef="shop.resourceenvironment#_link_app_lan"/>
+      <patternApplication definition="../../catalog/pcm-well-known.elasticitycatalog#_pd_infraPool">
+        <roleFillings role="../../catalog/pcm-well-known.elasticitycatalog#_rt_infra_unit"
+            elementRef="shop.resourceenvironment#_rc_app_template" elementKind="RESOURCE_CONTAINER"/>
+        <roleFillings role="../../catalog/pcm-well-known.elasticitycatalog#_rt_infra_environment"
+            elementRef="shop.resourceenvironment" elementKind="RESOURCE_ENVIRONMENT"/>
+        <roleFillings role="../../catalog/pcm-well-known.elasticitycatalog#_rt_infra_linking"
+            elementRef="shop.resourceenvironment#_link_app_lan" elementKind="LINKING_RESOURCE"/>
+      </patternApplication>
       <groupConstraints xsi:type="elconstraints:TargetGroupSizeConstraint"
           id="_sz_app" entityName="appSize" minSize="2" maxSize="12"/>
       <groupConstraints xsi:type="elconstraints:ThrashingConstraint"
@@ -35,28 +38,34 @@
 
     <!-- 2. Cache / Redis-like hosts -->
     <groups id="_tg_cache" entityName="CacheCluster" cardinalitySemantics="INFRASTRUCTURE_POOL">
-      <binding xsi:type="scalable:ResourceContainerTemplateBinding"
-          unitResourceContainerRef="shop.resourceenvironment#_rc_cache_template"/>
+      <patternApplication definition="../../catalog/pcm-well-known.elasticitycatalog#_pd_infraPool">
+        <roleFillings role="../../catalog/pcm-well-known.elasticitycatalog#_rt_infra_unit"
+            elementRef="shop.resourceenvironment#_rc_cache_template" elementKind="RESOURCE_CONTAINER"/>
+      </patternApplication>
       <groupConstraints xsi:type="elconstraints:TargetGroupSizeConstraint"
           id="_sz_cache" entityName="cacheSize" minSize="1" maxSize="6"/>
     </groups>
 
     <!-- 3. Stateless storefront replicas behind LB -->
     <groups id="_tg_web" entityName="WebFrontend" cardinalitySemantics="HOMOGENEOUS_REPLICA">
-      <binding xsi:type="scalable:AssemblyReplicaBinding"
-          unitAssemblyRef="shop.system#_assembly_web"/>
-      <enactmentHints xsi:type="scalable:LoadBalancerHint"
-          loadBalancingAssemblyRef="shop.system#_assembly_web_lb"/>
+      <patternApplication definition="../../catalog/pcm-well-known.elasticitycatalog#_pd_assemblyReplica">
+        <roleFillings role="../../catalog/pcm-well-known.elasticitycatalog#_rt_replica_unit"
+            elementRef="shop.system#_assembly_web" elementKind="ASSEMBLY_CONTEXT"/>
+        <roleFillings role="../../catalog/pcm-well-known.elasticitycatalog#_rt_replica_lb"
+            elementRef="shop.system#_assembly_web_lb" elementKind="ASSEMBLY_CONTEXT"/>
+      </patternApplication>
       <groupConstraints xsi:type="elconstraints:TargetGroupSizeConstraint"
           id="_sz_web" entityName="webSize" minSize="2" maxSize="20"/>
     </groups>
 
     <!-- 4. Payment service (sensitive SLO) -->
     <groups id="_tg_pay" entityName="PaymentService" cardinalitySemantics="HOMOGENEOUS_REPLICA">
-      <binding xsi:type="scalable:AssemblyReplicaBinding"
-          unitAssemblyRef="shop.system#_assembly_payment"/>
-      <enactmentHints xsi:type="scalable:LoadBalancerHint"
-          loadBalancingAssemblyRef="shop.system#_assembly_payment_lb"/>
+      <patternApplication definition="../../catalog/pcm-well-known.elasticitycatalog#_pd_assemblyReplica">
+        <roleFillings role="../../catalog/pcm-well-known.elasticitycatalog#_rt_replica_unit"
+            elementRef="shop.system#_assembly_payment" elementKind="ASSEMBLY_CONTEXT"/>
+        <roleFillings role="../../catalog/pcm-well-known.elasticitycatalog#_rt_replica_lb"
+            elementRef="shop.system#_assembly_payment_lb" elementKind="ASSEMBLY_CONTEXT"/>
+      </patternApplication>
       <groupConstraints xsi:type="elconstraints:TargetGroupSizeConstraint"
           id="_sz_pay" entityName="paySize" minSize="2" maxSize="10"/>
       <groupConstraints xsi:type="elconstraints:ThrashingConstraint"
@@ -65,34 +74,44 @@
 
     <!-- 5. Catalog browse service -->
     <groups id="_tg_catalog" entityName="CatalogService" cardinalitySemantics="HOMOGENEOUS_REPLICA">
-      <binding xsi:type="scalable:AssemblyReplicaBinding"
-          unitAssemblyRef="shop.system#_assembly_catalog"/>
-      <enactmentHints xsi:type="scalable:LoadBalancerHint"
-          loadBalancingAssemblyRef="shop.system#_assembly_catalog_lb"/>
+      <patternApplication definition="../../catalog/pcm-well-known.elasticitycatalog#_pd_assemblyReplica">
+        <roleFillings role="../../catalog/pcm-well-known.elasticitycatalog#_rt_replica_unit"
+            elementRef="shop.system#_assembly_catalog" elementKind="ASSEMBLY_CONTEXT"/>
+        <roleFillings role="../../catalog/pcm-well-known.elasticitycatalog#_rt_replica_lb"
+            elementRef="shop.system#_assembly_catalog_lb" elementKind="ASSEMBLY_CONTEXT"/>
+      </patternApplication>
       <groupConstraints xsi:type="elconstraints:TargetGroupSizeConstraint"
           id="_sz_cat" entityName="catalogSize" minSize="1" maxSize="16"/>
     </groups>
 
     <!-- 6. Async order workers (competing consumers) -->
     <groups id="_tg_orders" entityName="OrderWorkers" cardinalitySemantics="CONSUMER_POOL">
-      <binding xsi:type="scalable:CompetingConsumerBinding"
-          unitAssemblyRef="shop.system#_assembly_order_worker"
-          passiveResourceQueueRef="shop.repository#_pr_order_queue"
-          usageScenarioRef="shop.usagemodel#_us_order_drain"/>
-      <enactmentHints xsi:type="scalable:BrokerHint"
-          brokerAssemblyRef="shop.system#_assembly_order_broker"/>
+      <patternApplication definition="../../catalog/pcm-well-known.elasticitycatalog#_pd_competingConsumer">
+        <roleFillings role="../../catalog/pcm-well-known.elasticitycatalog#_rt_cc_unit"
+            elementRef="shop.system#_assembly_order_worker" elementKind="ASSEMBLY_CONTEXT"/>
+        <roleFillings role="../../catalog/pcm-well-known.elasticitycatalog#_rt_cc_queue"
+            elementRef="shop.repository#_pr_order_queue" elementKind="PASSIVE_RESOURCE"/>
+        <roleFillings role="../../catalog/pcm-well-known.elasticitycatalog#_rt_cc_usage"
+            elementRef="shop.usagemodel#_us_order_drain" elementKind="USAGE_SCENARIO"/>
+        <roleFillings role="../../catalog/pcm-well-known.elasticitycatalog#_rt_cc_broker"
+            elementRef="shop.system#_assembly_order_broker" elementKind="ASSEMBLY_CONTEXT"/>
+      </patternApplication>
       <groupConstraints xsi:type="elconstraints:TargetGroupSizeConstraint"
           id="_sz_ord" entityName="workerSize" minSize="1" maxSize="24"/>
     </groups>
 
     <!-- 7. Notification email workers -->
     <groups id="_tg_notify" entityName="NotificationWorkers" cardinalitySemantics="CONSUMER_POOL">
-      <binding xsi:type="scalable:CompetingConsumerBinding"
-          unitAssemblyRef="shop.system#_assembly_notify_worker"
-          passiveResourceQueueRef="shop.repository#_pr_notify_queue"
-          usageScenarioRef="shop.usagemodel#_us_notify_drain"/>
-      <enactmentHints xsi:type="scalable:BrokerHint"
-          brokerAssemblyRef="shop.system#_assembly_notify_broker"/>
+      <patternApplication definition="../../catalog/pcm-well-known.elasticitycatalog#_pd_competingConsumer">
+        <roleFillings role="../../catalog/pcm-well-known.elasticitycatalog#_rt_cc_unit"
+            elementRef="shop.system#_assembly_notify_worker" elementKind="ASSEMBLY_CONTEXT"/>
+        <roleFillings role="../../catalog/pcm-well-known.elasticitycatalog#_rt_cc_queue"
+            elementRef="shop.repository#_pr_notify_queue" elementKind="PASSIVE_RESOURCE"/>
+        <roleFillings role="../../catalog/pcm-well-known.elasticitycatalog#_rt_cc_usage"
+            elementRef="shop.usagemodel#_us_notify_drain" elementKind="USAGE_SCENARIO"/>
+        <roleFillings role="../../catalog/pcm-well-known.elasticitycatalog#_rt_cc_broker"
+            elementRef="shop.system#_assembly_notify_broker" elementKind="ASSEMBLY_CONTEXT"/>
+      </patternApplication>
       <groupConstraints xsi:type="elconstraints:TargetGroupSizeConstraint"
           id="_sz_ntf" entityName="notifySize" minSize="1" maxSize="8"/>
     </groups>
