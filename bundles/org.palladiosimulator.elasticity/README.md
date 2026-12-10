@@ -51,7 +51,8 @@ Motivation for definition vs application: OMG **SPMS** (roles + bindings) and At
 
 | Path | Contents |
 |------|----------|
-| `model/` | `Elasticity.ecore` + `Elasticity.ocl` |
+| `model/` | `Elasticity.ecore` + `Elasticity.ocl` + `Elasticity.genmodel` |
+| `src/` | EMF-generated Java model (interfaces, `impl`, `util`) |
 | `catalog/` | Well-known pattern catalog + `specs/` sidecars |
 | `examples/before-spd/` | SPD 1.0 reference |
 | `examples/after-elasticity/` | Migrated / synthetic Elasticity instances |
@@ -68,7 +69,7 @@ python3 migration/migrate_spd_to_elasticity.py \
 
 | Doc | Purpose |
 |-----|---------|
-| [docs/REDESIGN.md](docs/REDESIGN.md) | Design overview |
+| [docs/REDESIGN.md](docs/REDESIGN.md) | Design history (1960s → viewpoint) and overview |
 | [docs/PATTERN-CATALOG.md](docs/PATTERN-CATALOG.md) | Catalog + sidecar contract |
 | [docs/METAMODEL-EXPLORER.html](docs/METAMODEL-EXPLORER.html) | Full-screen metamodel + before/after callouts |
 | [docs/METAMODEL-CHANGES-SLIDES.html](docs/METAMODEL-CHANGES-SLIDES.html) | Intro slides |
@@ -97,9 +98,46 @@ SPD 1.0 plugins in this repo are **unchanged**; Elasticity 2.0 is additive so to
 
 ---
 
+## Shipped catalog pathmap (like `PCM_MODELS`)
+
+Same mechanism as `org.palladiosimulator.pcm.resources` (`pathmap://PCM_MODELS/`):
+
+| Logical URI | Resolves to |
+|-------------|-------------|
+| `pathmap://ELASTICITY_CATALOG/` | `platform:/plugin/org.palladiosimulator.elasticity/catalog/` |
+
+In a child Eclipse that includes this plug-in, **Load Resource…** can use:
+
+```text
+pathmap://ELASTICITY_CATALOG/pcm-well-known.elasticitycatalog
+```
+
+The **Elasticity tree editor** loads that catalog automatically when you open a `.elasticity` file (read-only in the resource set), so `PatternApplication.definition` / `RoleFilling.role` can resolve without a manual Load Resource.
+
+Instance hrefs should prefer the pathmap form (examples already do). Relative `../../catalog/...` paths are obsolete for runtime use.
+
+## Codegen
+
+`model/Elasticity.genmodel` drives standard EMF code (plain `EObject`, not CDO — unlike SPD):
+
+| Bundle | Role |
+|--------|------|
+| `org.palladiosimulator.elasticity` | Model API (`src/`) |
+| `org.palladiosimulator.elasticity.edit` | Item providers |
+| `org.palladiosimulator.elasticity.editor` | Tree editors + wizards |
+
+Regenerate from Eclipse (Generate Model / Edit / Editor Code) or headless:
+
+```bash
+eclipse -nosplash -data /tmp/ws \
+  -application org.eclipse.emf.codegen.ecore.Generator \
+  -model -edit -editor -forceOverwrite \
+  path/to/org.palladiosimulator.elasticity/model/Elasticity.genmodel
+```
+
 ## Explicitly out of scope (this branch)
 
-- GenModel / Java codegen  
+- Tests plugins / Elasticity feature on the updatesite  
 - QVTo / SimOxide `PatternHandler` registry implementation  
 - Slingshot interpreter for all `DecisionProcedure` subtypes  
 - Measuring-point regeneration  

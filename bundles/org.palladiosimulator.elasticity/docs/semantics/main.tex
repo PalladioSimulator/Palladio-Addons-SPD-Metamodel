@@ -1,0 +1,472 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{stmaryrd}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{definition}{Definition}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+
+\newcommand{\Nat}{\mathbb{N}}
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\dom}{\operatorname{dom}}
+\newcommand{\ch}{\operatorname{ch}}
+\newcommand{\prnt}{\operatorname{prnt}}
+\newcommand{\ctrl}{\operatorname{ctrl}}
+\newcommand{\grp}{\operatorname{group}}
+\newcommand{\card}{\operatorname{card}}
+\newcommand{\Pool}{\operatorname{Pool}}
+\newcommand{\Unit}{\operatorname{unit}}
+\newcommand{\host}{\operatorname{host}}
+\newcommand{\fresh}{\operatorname{fresh}}
+\newcommand{\idmap}{\iota}
+\newcommand{\sem}[1]{\llbracket #1 \rrbracket}
+\newcommand{\proj}[1]{\langle #1 \rangle}
+\newcommand{\react}{\longrightarrow}
+\newcommand{\enact}{\xRightarrow{}}
+
+\title{A Bigraphical Semantics\\ for the Elasticity Viewpoint}
+\author{Floriment Klinaku\\University of Stuttgart}
+\date{14 November 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This report defines the enactment semantics of the elasticity viewpoint.
+A viewpoint names scalable groups, the Palladio elements that fill their roles, and the decision procedures that choose cardinalities.
+The meaning of an enactment is a bigraphical reactive system.
+The place graph is the resource environment together with the allocation.
+The link graph is the system.
+A reaction is parameterised by the integer a procedure has already produced, and its result projects to a system, an allocation, and a resource environment.
+Elements the reaction does not mention keep their identities.
+An integer that matches no rule leaves those views unchanged.
+Slingshot simulates the projected Palladio model.
+It does not simulate the bigraph.
+\end{abstract}
+
+\section{What is defined}
+
+Let a \emph{decision} be a pair \((g,\Delta)\) where \(g\) is a scalable group and \(\Delta\in\ZZ\) is an integer.
+The integer is produced before enactment.
+A threshold step, a schedule, and a learned action that yield the same integer on the same group denote the same reaction.
+When several procedures are active on \(g\), the integer that enters the semantics is the maximum of their scale-out recommendations, clamped to the size bounds of \(g\).
+A scale-in enters only when every procedure that is allowed to scale in agrees.
+Cooldown, stabilisation, and boot delay decide whether a reaction is attempted and when its result becomes capacity.
+They are not part of the reaction.
+
+The semantics defines a relation
+\[
+  \sigma \enact{(g,\Delta)} \sigma'
+\]
+on bigraphical states, together with an import of a Palladio model into a state and a projection of a state back to a Palladio model.
+The architectural consequence of \((g,\Delta)\) is the triple of views obtained by projecting \(\sigma'\).
+
+\section{Palladio fragment}
+\label{sec:pcm}
+
+The fragment is the part of Palladio a reaction may change.
+Repository types and the usage model are parameters of a state.
+They are not rewritten, except for the load-balancer probabilities derived in Definition~\ref{def:proj}.
+
+\begin{definition}[Palladio fragment]
+A fragment is a tuple \(M = (S, A, R, V)\) where
+\begin{itemize}
+  \item \(S\) is a system: a finite set of assembly contexts, each typed by a component, and a finite set of assembly connectors between a required role and a provided role;
+  \item \(A\) is an allocation: a finite set of allocation contexts, each pairing an assembly context with a resource container;
+  \item \(R\) is a resource environment: a finite set of resource containers, each with a processing-rate parameter, and a finite set of linking resources, each connecting a set of containers;
+  \item \(V\) is an elasticity viewpoint: a finite set of groups.
+  Each group \(g\) has a unit role, optional further roles, and optional size bounds \(\mathit{min}(g)\) and \(\mathit{max}(g)\).
+  Its kind is
+  \[
+    \kappa(g)\in\{\mathsf{replica},\mathsf{infra},\mathsf{consumer}\}.
+  \]
+\end{itemize}
+Identities of assembly contexts, containers, connectors, allocation contexts, and linking resources are drawn from a set \(\mathit{Id}\).
+\end{definition}
+
+The kind \(\mathsf{replica}\) is a homogeneous replica group.
+Its unit is an assembly context and its optional load-balancer role is an assembly context.
+The kind \(\mathsf{infra}\) is an infrastructure pool.
+Its unit is a resource container and its optional linking role is a linking resource.
+The kind \(\mathsf{consumer}\) is a competing-consumer pool.
+Its unit is an assembly context and its optional queue role is a passive resource.
+These are the three patterns of the viewpoint.
+The semantics below defines reactions for all three.
+The reference tool of Section~\ref{sec:tool} executes only \(\mathsf{replica}\).
+
+\section{States}
+
+A state is a bigraph in the sense of Milner, specialised to the controls of this viewpoint, plus the bookkeeping a projection needs.
+
+\begin{definition}[Signature]
+The controls, their status, and their arities are
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+Control & Status & Ports \\
+\midrule
+\(\mathsf{Env}\) & active & none \\
+\(\mathsf{Container}\) & active & \(\mathsf{link}\) \\
+\(\mathsf{Link}\) & atomic & \(\mathsf{edge}\) \\
+\(\mathsf{Asm}\langle C\rangle\) & active & one port per rewired role of \(C\), plus \(\mathsf{group}\) \\
+\(\mathsf{LB}\) & active & \(\mathsf{fanout}\), plus \(\mathsf{group}\) if the balancer is elastic \\
+\(\mathsf{Queue}\) & atomic & \(\mathsf{edge}\) \\
+\(\mathsf{Unplaced}\) & passive & none \\
+\(\mathsf{Group}\) & atomic & \(\mathsf{edge}\) \\
+\bottomrule
+\end{tabular}
+\end{center}
+\(C\) ranges over component types of the repository.
+An atomic control has no children.
+A passive control may have children, and reactions do not fire inside it.
+\end{definition}
+
+\begin{definition}[State]
+A state is a tuple
+\[
+  \sigma = (V, \ctrl, \prnt, \mathit{link}, \idmap, \mathit{param})
+\]
+where
+\begin{itemize}
+  \item \(V\) is a finite set of nodes;
+  \item \(\ctrl\) assigns each node a control;
+  \item \(\prnt : V \to V \cup \{\mathsf{envroot}\}\) is a forest: the parent map is acyclic, and the only nodes of control \(\mathsf{Env}\) are children of \(\mathsf{envroot}\);
+  \item \(\mathit{link}\) assigns each port of each node either an edge name or a name in a set of open names;
+  ports assigned the same edge form one hyperedge;
+  \item \(\idmap : V \rightharpoonup \mathit{Id}\) is a partial identity map;
+  a node outside \(\dom(\idmap)\) is fresh;
+  \item \(\mathit{param}\) assigns each container node a processing-rate value, copied from the Palladio container it was imported from.
+\end{itemize}
+Write \(\ch(v) = \{u\in V \mid \prnt(u)=v\}\).
+Write \(\grp(v)\) for the unique node of control \(\mathsf{Group}\) on the hyperedge of the \(\mathsf{group}\) port of \(v\), when that port exists, and \(\bot\) otherwise.
+\end{definition}
+
+\begin{definition}[Derived sets]
+Let \(g\) be a group node and \(C\) the component of its unit assembly.
+\begin{align*}
+  \mathit{serving}(g)
+    &= \{v \mid \ctrl(v)=\mathsf{Asm}\langle C\rangle,\ \grp(v)=g,\ \ctrl(\prnt(v))=\mathsf{Container}\}, \\
+  \card(g) &= |\mathit{serving}(g)|, \\
+  \host(g) &= \prnt(u) \text{ where } u \text{ is the image of the unit role of } g, \\
+  \Pool(g) &= \{c \mid \ctrl(c)=\mathsf{Container}
+    \text{ and the }\mathsf{link}\text{ port of } c
+    \text{ shares its edge with }\host(g)\}.
+\end{align*}
+The constant \(m_g\in\Nat\), assemblies per host, is fixed at the start of a run as the number of elastic unit assemblies placed on \(\host(g)\).
+It is not recomputed after a reaction.
+For a single replica group it is \(1\).
+\end{definition}
+
+\begin{definition}[Sorting]
+\label{def:sort}
+A state satisfies \(\varphi\) when all of the following hold.
+\begin{enumerate}
+  \item The parent of a node of control \(\mathsf{Container}\), \(\mathsf{Link}\), or \(\mathsf{Queue}\) has control \(\mathsf{Env}\).
+  \item The parent of a node of control \(\mathsf{Asm}\langle C\rangle\) or \(\mathsf{LB}\) is a \(\mathsf{Container}\), or, only in the two-rule variant of Section~\ref{sec:pending}, the passive node \(\mathsf{Unplaced}\).
+  \item The unit assembly of a group and the load balancer named by that group are different nodes.
+  \item Every serving assembly carries a group port, and that port is linked to exactly one \(\mathsf{Group}\) node.
+  \item No container outside \(\Pool(g)\) contains a serving assembly of \(g\).
+\end{enumerate}
+A state that violates \(\varphi\) is not a state of the semantics.
+Reactions are required to preserve \(\varphi\) (Lemma~\ref{lem:sort}).
+\end{definition}
+
+\section{Import and projection}
+
+\begin{definition}[Import]
+\label{def:import}
+The import \(\sem{M}\) of a fragment \(M=(S,A,R,V)\) is the state built as follows.
+\begin{itemize}
+  \item One \(\mathsf{Env}\) node.
+  \item One \(\mathsf{Container}\) node per resource container, child of \(\mathsf{Env}\), with \(\idmap\) and \(\mathit{param}\) taken from that container.
+  \item One \(\mathsf{Link}\) node per linking resource.
+  The \(\mathsf{link}\) port of each container named by that linking resource joins the \(\mathsf{edge}\) port of the \(\mathsf{Link}\) node.
+  \item One \(\mathsf{Asm}\langle C\rangle\) node per assembly context of component \(C\).
+  Its parent is the container named by its allocation context.
+  \item One hyperedge per assembly connector, joining the required port of the requiring assembly to the provided port of the providing assembly.
+  All connectors that share the load balancer's fan-out role form one hyperedge.
+  \item One \(\mathsf{Group}\) node per group in \(V\).
+  The image of each filled role is linked to it through the \(\mathsf{group}\) port.
+  Clones created later join the same hyperedge.
+  \item \(\idmap\) is the identity on every imported node.
+\end{itemize}
+\end{definition}
+
+\begin{definition}[Projection]
+\label{def:proj}
+The projection \(\proj{\sigma}=(S',A',R')\) retains only nodes whose parent is not \(\mathsf{Unplaced}\).
+\begin{itemize}
+  \item \(R'\) contains one resource container per \(\mathsf{Container}\) node.
+  A node in \(\dom(\idmap)\) reuses that identity.
+  A fresh node is given a new identity.
+  Its processing-rate parameter is \(\mathit{param}\) of the node.
+  Each \(\mathsf{Link}\) node becomes a linking resource whose connected containers are exactly the containers on its hyperedge.
+  \item \(A'\) contains one allocation context per serving assembly, pairing it with the container that parents it.
+  \item \(S'\) contains one assembly context per serving assembly, typed by its control, and one assembly connector per pair of ports on a hyperedge.
+  If a load-balancer hyperedge has degree \(N\), the service-effect specification of the balancer branches to each replica with probability \(1/N\).
+\end{itemize}
+Nodes under \(\mathsf{Unplaced}\) appear in none of the three views.
+The repository types are those of the controls.
+The usage model is unchanged.
+The cardinality a later decision reads is \(\card(g)\).
+\end{definition}
+
+\begin{definition}[Identity of the context]
+A node is in the \emph{context} of a reaction when it is not in the redex.
+Projection assigns a fresh identity to a node outside \(\dom(\idmap)\) and reuses \(\idmap(v)\) otherwise.
+Consequently every context node denotes the same Palladio object before and after the reaction.
+\end{definition}
+
+\section{Reactions}
+
+A unit reaction has direction \(d\in\{+1,-1\}\).
+An enactment of \(\Delta\) is a sequence of \(|\Delta|\) unit reactions of direction \(\operatorname{sign}(\Delta)\), each preserving \(\varphi\), stopping early when the next unit reaction is not enabled.
+The order in which several enabled redexes are chosen is the increasing order of \(\idmap\) on the containers of \(\Pool(g)\), with fresh identities ordered by the step that created them.
+Hash order is not a rule.
+
+Write \(B[v \mapsto v']\) for the state obtained by replacing the subtree at \(v\), and write \(a \mathbin{\ast} c\) for the state in which a fresh assembly \(a\) has been added as a child of container \(c\), linked to the group of the unit, with the load-balancer hyperedge extended by the provided port of \(a\).
+Write \(c^{\star}\) for a fresh container whose control parameters equal those of \(\host(g)\), joined to the same link hyperedge and the same infrastructure group.
+
+\begin{definition}[Enabled unit step]
+\label{def:enabled}
+Let \(g\) be the group named by the decision, \(n=\card(g)\), and \(d\in\{+1,-1\}\).
+The step is enabled only if
+\[
+  \mathit{min}(g) \le n+d \le \mathit{max}(g)
+\]
+when the corresponding bound is declared.
+A step that is not enabled does not fire.
+\end{definition}
+
+\subsection{Replica with room}
+
+The group kind is \(\mathsf{replica}\).
+There exists \(c\in\Pool(g)\) with
+\(|\{v\in\ch(c)\mid \grp(v)=g\}| < m_g\).
+
+\begin{equation}
+  \label{eq:room}
+  \sigma \react_{\mathsf{room}} \sigma[c \mapsto a \mathbin{\ast} c]
+\end{equation}
+where \(a\) is fresh, \(\ctrl(a)=\mathsf{Asm}\langle C\rangle\) for the unit component \(C\), and the load-balancer hyperedge of \(g\), if the role is filled, gains the provided port of \(a\).
+No container is added.
+The resource environment is unchanged by projection.
+
+\subsection{Replica without room}
+
+The group kind is \(\mathsf{replica}\).
+Every \(c\in\Pool(g)\) holds at least \(m_g\) assemblies of \(g\).
+
+\begin{equation}
+  \label{eq:noroom}
+  \sigma \react_{\mathsf{noroom}} \sigma[\mathsf{Env} \mapsto \mathsf{Env}\cdot c^{\star}[a]]
+\end{equation}
+where \(a\) is fresh of the unit component, parented by \(c^{\star}\), and the load-balancer hyperedge is extended as in~\eqref{eq:room}.
+Projection adds one container, one assembly, one allocation context, one connector, and one membership of the pool's linking resource.
+
+\subsection{Infrastructure}
+
+The group kind is \(\mathsf{infra}\).
+Let \(E\) be the set of serving assemblies parented by \(\host(g)\) whose group kind is \(\mathsf{replica}\) or \(\mathsf{consumer}\).
+Assemblies parented by \(\host(g)\) that belong to no such group are not in \(E\).
+
+\begin{equation}
+  \label{eq:infra}
+  \sigma \react_{\mathsf{infra}} \sigma[\mathsf{Env} \mapsto \mathsf{Env}\cdot c^{\star}[E']]
+\end{equation}
+where \(E'\) is a fresh copy of \(E\): new nodes, same controls, same link pattern, each linked to the group its original belongs to.
+The load balancer is in \(E'\) only when it is itself a member of \(E\).
+In the payment example it is not, and the existing balancer hyperedge is extended to the fresh payment node.
+
+\subsection{Consumers}
+
+The group kind is \(\mathsf{consumer}\).
+Let \(q\) be the queue node named by the queue role.
+If some \(c\in\Pool(g)\) has room under \(m_g\), the reaction is~\eqref{eq:room} with the fresh node a worker, the queue hyperedge extended by that worker, and \(q\) itself the same node.
+If no container has room, the reaction is~\eqref{eq:noroom} with the same queue condition.
+The usage scenario is not a node of the redex.
+
+\subsection{Scale-in}
+
+The direction is \(-1\).
+There exists a serving assembly \(a\) of \(g\) that is not the unit, parented by a container \(c\).
+
+\begin{equation}
+  \label{eq:in}
+  \sigma \react_{\mathsf{in}} \sigma - a
+\end{equation}
+The ports of \(a\) leave their hyperedges.
+If \(c\neq\host(g)\) and \(c\) has no assembly children after the removal, \(c\) and its point on the link hyperedge are removed in the same reaction.
+There is no rule that removes the unit assembly or the unit container.
+A redex that would do so does not exist.
+
+\subsection{Enactment of an integer}
+
+\begin{definition}[Enactment]
+\label{def:enact}
+Let \(d=\operatorname{sign}(\Delta)\) and \(k=|\Delta|\).
+The enactment is the sequence of unit reactions of direction \(d\)
+\[
+  \sigma = \sigma_0 \react \sigma_1 \react \cdots \react \sigma_t
+\]
+with \(t\le k\), each step enabled in the sense of Definition~\ref{def:enabled}, and \(t\) maximal.
+If \(t=0\), the enactment is a refusal: \(\sigma'=\sigma\), and the projected views equal those of \(\sigma\).
+If \(t>0\), \(\sigma'=\sigma_t\).
+The label of the enactment is the unit label when every step carries it, and \(\mathsf{mixed}\) when both \(\mathsf{room}\) and \(\mathsf{noroom}\) occur.
+\end{definition}
+
+\begin{lemma}[Sorting is preserved]
+\label{lem:sort}
+If \(\sigma\) satisfies \(\varphi\) and \(\sigma \react \sigma'\) by any unit rule, then \(\sigma'\) satisfies \(\varphi\).
+\end{lemma}
+
+\begin{proof}[Sketch]
+Rules~\eqref{eq:room} and~\eqref{eq:noroom} add an assembly only as a child of a container and extend an existing hyperedge, so clauses 1, 2, and 4 of Definition~\ref{def:sort} hold of the fresh node.
+The fresh container of~\eqref{eq:noroom} and~\eqref{eq:infra} is a child of \(\mathsf{Env}\) and joins the link of \(\host(g)\), so it lies in \(\Pool(g)\).
+Rule~\eqref{eq:in} deletes an assembly and deletes a container only together with its last assembly, so it does not leave an empty non-unit container and does not leave an assembly without a container.
+The unit and the load balancer are never identified.
+\end{proof}
+
+\begin{lemma}[View effect of one positive replica step]
+\label{lem:views}
+Let \(\proj{\sigma}=(S,A,R)\) and let \(\sigma \react \sigma'\) by~\eqref{eq:room} or~\eqref{eq:noroom} for a replica group \(g\).
+\begin{enumerate}
+  \item Under~\eqref{eq:room}, \(R'=R\), \(S'\) contains exactly one new assembly context of the unit component and one new connector on the load-balancer hyperedge, and \(A'\) contains exactly one new allocation context on a container that already belonged to \(R\).
+  \item Under~\eqref{eq:noroom}, \(R'\) contains exactly one new container, with the processing rates of \(\host(g)\), connected by the linking resource of \(\Pool(g)\) and by no other linking resource.
+  \(S'\) and \(A'\) are as in the previous clause, and the new allocation context names the new container.
+  \item In both cases \(\card(g)\) increases by \(1\), and every identity in \(\dom(\idmap)\) that the redex did not replace denotes the same element of \((S,A,R)\).
+\end{enumerate}
+\end{lemma}
+
+The proof is the projection of Definition~\ref{def:proj} applied to the two right-hand sides.
+The linking clause is the one that excludes the QVTo behaviour in which every linking resource is rewritten to connect every container.
+
+\section{Wide rule and pending interval}
+\label{sec:pending}
+
+\begin{definition}[Wide variant]
+The wide variant is Definition~\ref{def:enact} using rules~\eqref{eq:room}--\eqref{eq:in} directly.
+It is the default.
+The projected model is placed: every serving assembly has a container.
+\end{definition}
+
+\begin{definition}[Two-rule variant]
+The two-rule variant replaces~\eqref{eq:noroom} by an ordered pair.
+\begin{enumerate}
+  \item At higher priority, if an assembly of \(g\) is parented by \(\mathsf{Unplaced}\) and some \(c\in\Pool(g)\) has room, move that assembly under \(c\) and extend the load-balancer hyperedge.
+  \item At lower priority, and only when the first rule does not match, add \(c^{\star}\) as in~\eqref{eq:noroom} and move one \(\mathsf{Unplaced}\) assembly of \(g\) under it.
+\end{enumerate}
+A positive step that finds no room first creates the assembly under \(\mathsf{Unplaced}\).
+Projection omits it.
+The views therefore do not change until the second rule fires.
+That omitted state is the pending interval.
+\end{definition}
+
+A group records which variant an analysis uses.
+The simulator reads the record.
+The wide variant is the state after a replica controller and a machine controller have both finished.
+The two-rule variant is the state in which the machine controller has not yet fired.
+No rule produces an empty container, and no wide rule produces a serving assembly without a container.
+
+\section{Payment derivation}
+
+The fixture has one environment, one container \(\mathsf{App}\) with processing rate \(1\), one linking node \(\mathsf{LAN}\), one load balancer, and one payment assembly.
+The payment group \(g\) is a replica group with \(\mathit{max}(g)=3\) and unit the payment assembly.
+The infrastructure group names \(\mathsf{App}\).
+Density \(m_g=1\).
+The decision is \((g,+1)\), wide variant.
+
+The imported state, written with nesting for place and names for links, is
+\begin{align*}
+  &\mathsf{Env}\cdot\bigl(\mathsf{App}[\mathsf{LB} \mid \mathsf{Pay}] \mid \mathsf{LAN}\bigr), \\
+  &\mathit{pay}:\ \mathsf{LB}.\mathsf{req}-\mathsf{Pay}.\mathsf{prov}, \qquad
+  \mathit{lan}:\ \mathsf{LAN}-\mathsf{App}, \qquad
+  g:\ \mathsf{Pay}.
+\end{align*}
+\(\Pool(g)=\{\mathsf{App}\}\) and \(|\ch_g(\mathsf{App})|=1=m_g\), so~\eqref{eq:room} is not enabled and~\eqref{eq:noroom} is.
+The reactum is
+\begin{align*}
+  &\mathsf{Env}\cdot\bigl(
+      \mathsf{App}[\mathsf{LB} \mid \mathsf{Pay}]
+      \mid \mathsf{App}'[\mathsf{Pay}']
+      \mid \mathsf{LAN}\bigr), \\
+  &\mathit{pay}:\ \mathsf{LB}.\mathsf{req}-\mathsf{Pay}.\mathsf{prov}-\mathsf{Pay}'.\mathsf{prov}, \qquad
+  \mathit{lan}:\ \mathsf{LAN}-\mathsf{App}-\mathsf{App}', \qquad
+  g:\ \mathsf{Pay}-\mathsf{Pay}'.
+\end{align*}
+Projection yields three assembly contexts, two connectors, two containers on \(\mathsf{LAN}\), and an allocation of \(\mathsf{Pay}'\) on \(\mathsf{App}'\).
+The balancer branches with probability \(1/2\).
+A second \(+1\) applies~\eqref{eq:noroom} again.
+A third \(+1\) is refused by Definition~\ref{def:enabled} because \(\card(g)=3\).
+One scale-in then matches~\eqref{eq:in} on the newest clone: the assembly, its connector, its allocation, and its container disappear together, because that container would otherwise be empty and it is not \(\mathsf{App}\).
+
+If the run is started with \(m_g=2\), the same first \(+1\) matches~\eqref{eq:room}.
+\(\mathsf{Pay}'\) is parented by \(\mathsf{App}\).
+The linking resource is unchanged.
+
+The infrastructure decision \((\mathit{App},+1)\) is~\eqref{eq:infra}.
+\(E=\{\mathsf{Pay}\}\), because the load balancer belongs to no elastic group.
+The reactum is a fresh container holding a fresh payment node, with \(\mathit{pay}\) extended.
+For \(m_g=1\) the placed result coincides with~\eqref{eq:noroom}.
+For \(m_g>1\) the replica rule fills \(\mathsf{App}\) first, whereas the infrastructure rule still adds a container.
+
+\section{Reference fragment}
+\label{sec:tool}
+
+\begin{proposition}
+On a replica group, in the wide variant, the tool \texttt{enactment/enact.py} realises Definition~\ref{def:enact} for rules~\eqref{eq:room},~\eqref{eq:noroom}, and~\eqref{eq:in}.
+A group of any other kind is a refusal with the views unchanged.
+The payment derivation is the case checked by \texttt{enactment/test\_enact.py}.
+\end{proposition}
+
+The tool does not yet project balancer probabilities into a service effect specification, does not execute~\eqref{eq:infra} or the consumer rule, and does not build the two-rule variant.
+Those clauses remain as stated in this report.
+Identities created by the tool are the fresh identities of projection.
+Identities absent from its created and removed lists are the context.
+
+Slingshot calls this operation where it today calls the SPD transformation, and only for an elasticity viewpoint.
+The operation receives the live system, allocation, resource environment, and viewpoint, together with \((g,\Delta)\) and the recorded \(m_g\).
+On a refusal it leaves the three resources unchanged.
+On success it applies the created and removed identities.
+Learning state and constraint state are committed only after success.
+The bigraph is built at that call and discarded after projection.
+The discrete-event state remains the Palladio model.
+
+\section{What this semantics refuses}
+
+The following have no rule.
+An enactment that would require one is a refusal, or is outside the language.
+\begin{itemize}
+  \item An empty container, or a serving assembly with no container, as the result of a wide reaction.
+  \item Removal of the unit assembly or of the unit container.
+  \item A change to the queue node or to the usage scenario.
+  \item A linking resource of another pool gaining or losing a container.
+  \item A vertical change of a resource request.
+  It edits \(\mathit{param}\) of an existing node and matches no cardinality rule.
+  \item A container whose control is not that of the unit.
+  Mixed instance types are outside the signature.
+  \item A second reaction that also believes it owns \(\Pool(g)\)'s containers.
+  One family owns that cardinality.
+\end{itemize}
+
+The SPD transformations remain the enactment of SPD models and the correspondence oracle for the reactive homogeneous cases.
+Agreement is required on cardinalities, placement of elastic assemblies, and load-balancer degree.
+Disagreement is required where those transformations reconnect every linking resource, remove an empty container one step late, or choose a container by hash order.
+An elasticity model is not lowered to an SPD adjustment.
+
+\section*{Sources}
+
+Milner, \emph{Bigraphical reactive systems: basic theory}, UCAM-CL-TR-523, 2001.
+Milner, Bigraphs and their algebra, \emph{ENTCS}, 2008, DOI 10.1016/j.entcs.2008.04.002.
+S\'anchez and Barbosa, Verifying bigraphical models of architectural reconfigurations, \emph{TASE}, 2013.
+Archibald, Calder, and Sevegnani, Practical modelling with bigraphs, \emph{Formal Aspects of Computing}, 2025, DOI 10.1145/3721142.
+Becker, Koziolek, and Reussner, The Palladio component model for model-driven performance prediction, \emph{Journal of Systems and Software} 82(1), 2009.
+
+The design notes this definition consolidates are the viewpoint coupling note, the cloud scaling note, the semantic design proposal, and the earlier prose report of the same title.
+The executable fragment is the enactment tool in this bundle.
+\end{document}

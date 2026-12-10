@@ -14,8 +14,8 @@
     id="_ev_infra" entityName="InfrastructureSPD">
   <scalableArchitecture id="_sa" entityName="ScalableArchitecture">
     <groups id="_tg_infra" entityName="AppASG" cardinalitySemantics="INFRASTRUCTURE_POOL">
-      <patternApplication definition="../../catalog/pcm-well-known.elasticitycatalog#_pd_infraPool">
-        <roleFillings role="../../catalog/pcm-well-known.elasticitycatalog#_rt_infra_unit"
+      <patternApplication definition="pathmap://ELASTICITY_CATALOG/pcm-well-known.elasticitycatalog#_pd_infraPool">
+        <roleFillings role="pathmap://ELASTICITY_CATALOG/pcm-well-known.elasticitycatalog#_rt_infra_unit"
             elementRef="default.resourceenvironment#_rc_app" elementKind="RESOURCE_CONTAINER"/>
       </patternApplication>
       <groupConstraints xsi:type="elconstraints:TargetGroupSizeConstraint"

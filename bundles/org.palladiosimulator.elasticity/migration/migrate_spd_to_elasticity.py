@@ -301,7 +301,7 @@ def escape(s: str) -> str:
     )
 
 
-CATALOG = "../../catalog/pcm-well-known.elasticitycatalog"
+CATALOG = "pathmap://ELASTICITY_CATALOG/pcm-well-known.elasticitycatalog"
 
 
 def render(model: dict) -> str:

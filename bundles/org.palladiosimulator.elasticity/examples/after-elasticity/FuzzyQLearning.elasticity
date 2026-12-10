@@ -14,10 +14,10 @@
     id="_ev_rl" entityName="LearningServiceElasticity">
   <scalableArchitecture id="_sa" entityName="ScalableArchitecture">
     <groups id="_svc" entityName="ProcessingService" cardinalitySemantics="HOMOGENEOUS_REPLICA">
-      <patternApplication definition="../../catalog/pcm-well-known.elasticitycatalog#_pd_assemblyReplica">
-        <roleFillings role="../../catalog/pcm-well-known.elasticitycatalog#_rt_replica_unit"
+      <patternApplication definition="pathmap://ELASTICITY_CATALOG/pcm-well-known.elasticitycatalog#_pd_assemblyReplica">
+        <roleFillings role="pathmap://ELASTICITY_CATALOG/pcm-well-known.elasticitycatalog#_rt_replica_unit"
             elementRef="default.system#_assembly_processing" elementKind="ASSEMBLY_CONTEXT"/>
-        <roleFillings role="../../catalog/pcm-well-known.elasticitycatalog#_rt_replica_lb"
+        <roleFillings role="pathmap://ELASTICITY_CATALOG/pcm-well-known.elasticitycatalog#_rt_replica_lb"
             elementRef="default.system#_assembly_lb" elementKind="ASSEMBLY_CONTEXT"/>
       </patternApplication>
       <groupConstraints xsi:type="elconstraints:TargetGroupSizeConstraint"

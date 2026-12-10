@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<elasticity:ElasticityViewpoint xmi:version="2.0"
+    xmlns:xmi="http://www.omg.org/XMI"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xmlns:elasticity="http://palladiosimulator.org/Elasticity/2.0"
+    xmlns:elconstraints="http://palladiosimulator.org/Elasticity/Constraints/2.0"
+    id="_ev" entityName="Payment">
+  <scalableArchitecture id="_sa" entityName="PaymentArchitecture">
+    <groups id="_tg_app" entityName="AppServer" cardinalitySemantics="INFRASTRUCTURE_POOL">
+      <patternApplication>
+        <roleFillings role="_rt_infra_unit" elementRef="payment.resourceenvironment#_rc_app" elementKind="RESOURCE_CONTAINER"/>
+        <roleFillings role="_rt_infra_linking" elementRef="payment.resourceenvironment#_link" elementKind="LINKING_RESOURCE"/>
+      </patternApplication>
+    </groups>
+    <groups id="_tg_pay" entityName="PaymentService" cardinalitySemantics="HOMOGENEOUS_REPLICA">
+      <patternApplication>
+        <roleFillings role="_rt_replica_unit" elementRef="payment.system#_asm_pay" elementKind="ASSEMBLY_CONTEXT"/>
+        <roleFillings role="_rt_replica_lb" elementRef="payment.system#_asm_lb" elementKind="ASSEMBLY_CONTEXT"/>
+      </patternApplication>
+      <groupConstraints xsi:type="elconstraints:TargetGroupSizeConstraint"
+          id="_sz_pay" entityName="size" minSize="1" maxSize="3"/>
+    </groups>
+  </scalableArchitecture>
+  <policySet id="_ps" entityName="Policies">
+    <policies id="_pol_pay" entityName="PaymentScale" active="true" target="//@scalableArchitecture/@groups.1"/>
+    <policies id="_pol_app" entityName="AppScale" active="true" target="//@scalableArchitecture/@groups.0"/>
+  </policySet>
+</elasticity:ElasticityViewpoint>

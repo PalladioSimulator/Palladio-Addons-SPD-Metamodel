@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Approaching architects to validate the viewpoint</title>
+<style>
+  body { font: 17px/1.5 Georgia, "Iowan Old Style", serif; color: #1c1a17; background: #f7f4ee; margin: 0; }
+  main { max-width: 46rem; margin: 0 auto; padding: 2.5rem 1.4rem 4rem; }
+  h1 { font-size: 1.75rem; font-weight: 600; line-height: 1.25; margin: 0 0 .6rem; }
+  h2 { font-size: 1.15rem; font-weight: 600; margin: 2rem 0 .5rem; padding-top: .7rem; border-top: 1px solid #d9d1c4; }
+  p { margin: 0 0 .8rem; }
+  a { color: #0b4f6c; }
+  table { width: 100%; border-collapse: collapse; margin: .4rem 0 1rem; font-size: .95rem; }
+  th, td { text-align: left; vertical-align: top; padding: .4rem .5rem; border-bottom: 1px solid #e0d8cc; }
+  th { font-size: .78rem; letter-spacing: .03em; text-transform: uppercase; color: #6b645b; font-weight: 600; }
+  code { font-family: ui-monospace, Menlo, monospace; font-size: .86em; }
+  .back { font-size: .95rem; }
+</style>
+</head>
+<body>
+<main>
+  <p class="back"><a href="index.html">All notes</a></p>
+  <h1>Approaching architects to validate the viewpoint</h1>
+  <p>A reading study. It asks whether a software architect, given a short glossary and the diagram, can say what is being scaled, how the decision is made, and what in the architecture changes. It answers a question the TeaStore runs do not answer. Those runs test correspondence with an execution. This study tests whether the viewpoint can be read in the words architects already use.</p>
+  <p>The earlier protocol in the ECSA folder is for readers who know Palladio or SPD, and it uses the model files. Keep that protocol for that audience. Use this one when the person across the table is an architect of a running system.</p>
+
+  <h2>Who to invite, and how to ask</h2>
+  <p>Invite architects who have specified how a service-based system grows: a replica count, a node pool, a worker pool, or an autoscaling policy. Six completed sessions are enough. Record whether they have used Palladio, and do not require it. Leave out anyone who designed the viewpoint. At least half of the six should come from outside the group that builds Palladio and Slingshot.</p>
+  <p>The invitation names the task in their words. A usable sentence is: “We have a one-page diagram of a service system whose copies, machines, and workers are scaled by different policies. We need an architect to read it and say what would change. The session is seventy minutes. You will not edit a model.”</p>
+  <p>Send nothing before the session except the time and the consent line: anonymous quotations may be used, and the recording is deleted after the transcript is checked. A preview of the diagram trains them on your words and removes the hesitation you want to observe.</p>
+
+  <h2>Words to use with them</h2>
+  <p>Open on a shop they can picture: a payment service that is copied, the machines those copies run on, and workers that take jobs from one queue. Give five terms, once, on a single sheet. The sheet is the whole briefing.</p>
+  <table>
+    <thead><tr><th>Say this</th><th>It means</th><th>On the diagram</th></tr></thead>
+    <tbody>
+      <tr><td>Scalable part</td><td>A set of architectural elements whose number can change.</td><td>Dashed circle, inside the frame labelled “scalable architecture”.</td></tr>
+      <tr><td>What the number counts</td><td>Machines in a pool, copies of one service, or workers on one queue.</td><td>The mark inside the circle.</td></tr>
+      <tr><td>Policy</td><td>The decision attached to one scalable part.</td><td>Portrait rectangle. The arrow runs from the policy to the circle. Read the chain from left to right.</td></tr>
+      <tr><td>What it watches</td><td>The measurement the decision looks at.</td><td>Square on the left of the policy. A row of squares means several measurements. A clock inside the square means a schedule.</td></tr>
+      <tr><td>What it may change</td><td>How many elements may be added or removed.</td><td>Triangle on the right of the policy. A column of triangles is the set of allowed steps.</td></tr>
+      <tr><td>Limit</td><td>A bound the decision has to respect, such as a minimum, a maximum, or a cooldown.</td><td>Octagon. Beside the circle it bounds the size. Above the policy it bounds that decision.</td></tr>
+    </tbody>
+  </table>
+  <p>Four further phrases are allowed once a task needs them. A threshold rule has settled, or it is oscillating. A learned controller has converged when the reward and the chosen step stop changing. A control law is judged by tracking and by settling. A schedule is judged by whether the planned sizes cover the demand window. Latency, or speed and precision of the scaling, is the measure shared by every policy. It is reported together with the phrase that belongs to that policy.</p>
+  <p>When you must name an architectural consequence, use three phrases and stay with them. “The copies and their wiring change; the machines stay.” “A new machine is added because a copy does not fit.” “The number of workers changes; the queue stays.” A change of a pod’s resource request is introduced in the last task as a case the diagram leaves out, because the number of elements does not change.</p>
+
+  <h2>Words to keep out of the session</h2>
+  <p>The sheet and your speech during the tasks stay on the table above. Metamodel names, file formats, and the semantic theory are for the paper, after the sessions. During the seventy minutes you do not say Ecore, XMI, OCL, QVTo, bigraph, redex, cardinality kind, pattern sidecar, or the names of the Palladio views. If the architect asks “is this a component diagram?”, you answer “it shows the parts whose number can change, and the policy on each part,” and you write down that they asked.</p>
+  <p>You also do not open by comparing the diagram with SPD. Readers who already know SPD have a separate protocol. An architect who has never seen SPD gains nothing from that comparison, and the session then measures memory of your history rather than reading of the diagram.</p>
+
+  <h2>Session</h2>
+  <p>Seventy minutes, one architect, the diagram printed or on one screen. You leave the camera off, or you leave the room, while they write. They hand in the sheet before any discussion. You do not say whether an answer matches the key until the interview is over. You do not explain a mark they misread. The question they ask is data.</p>
+  <table>
+    <thead><tr><th>Minutes</th><th>Block</th></tr></thead>
+    <tbody>
+      <tr><td>0–5</td><td>Consent. Ask which systems they have scaled, and which words they use for copies, machines, workers, and policies. No hypothesis.</td></tr>
+      <tr><td>5–12</td><td>Read the five-term sheet aloud once. Questions only about the marks.</td></tr>
+      <tr><td>12–27</td><td>Task 1, silent.</td></tr>
+      <tr><td>27–42</td><td>Task 2, silent.</td></tr>
+      <tr><td>42–55</td><td>Task 3, silent.</td></tr>
+      <tr><td>55–70</td><td>Interview, camera on.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Tasks</h2>
+  <p>Use the shop diagram already drawn for the paper: three chains into the scalable-architecture frame, one policy of each kind you want read. Freeze the diagram before the first session. A pilot with one architect who is excluded from the six may change the wording. That person is not pooled.</p>
+  <p><strong>Task 1. Read one chain.</strong> Point at the payment copies. Ask them to write: what is being counted, what the policy watches, what step it may take, which limit applies, and which of the three consequences holds. The key is fixed from the diagram. A correct answer names copies of the service, the measurement drawn in the square, the step drawn in the triangle, the size limit beside the circle, and either “copies and wiring change, machines stay” or “a machine is added with the copy,” according to the spare-capacity mark you printed. Partial credit is one wrong field. The spare-capacity sentence is the field that shows they read the consequence and not only the policy.</p>
+  <p><strong>Task 2. Two procedures on one part.</strong> The same copies, with a threshold rule and a learned controller. Ask which phrase they would use to decide that the threshold rule has settled, and which phrase they would use to decide that the learner has finished. Ask what the two policies share. The key accepts “settled or oscillating” for the threshold rule, “the reward and the chosen step have converged” for the learner, and latency, speed, or precision as the shared measure. An answer that stops at latency for both is recorded as latency-only. That code is a finding about the vocabulary, and it is the result the viewpoint claims to change.</p>
+  <p><strong>Task 3. The edge of the diagram.</strong> Two short situations, written under the diagram. First: workers on one queue, scaled on the backlog per worker. Ask what changes and what stays. The key is: the number of workers changes, the queue stays. Second: a controller that raises the memory request of a copy and leaves the number of copies as it is. Ask them to place it on the diagram or to say it does not belong. The key is that it does not belong, because the number of elements does not change. Score the second item as placed-on-the-diagram, left-out-for-the-right-reason, or left-out-without-a-reason. Do not treat “left out” as a failure. The reason is the result.</p>
+
+  <h2>Interview</h2>
+  <p>Four questions, then stop. Where did a mark mean something other than the sheet? Which of your five terms would you replace with a word of your own? What would you refuse to draw on this page? If two policies disagree on the same part, what should the diagram show?</p>
+  <p>The second and third questions are the vocabulary result. Copy their replacement words verbatim. A word that two architects reach for, and that your sheet does not contain, is a candidate to add. A term on the sheet that nobody uses after the briefing is a candidate to drop.</p>
+
+  <h2>What you may report</h2>
+  <p>Score Task 1 and the queue item against the key with a second reader who did not design the viewpoint. Report how many of the six matched. Report the count of latency-only answers on Task 2. Report how many left the memory-request case out, and the reason they gave. List replacement words that occurred at least twice.</p>
+  <p>The study supports a claim of the form “architects with this background could recover the scalable part, the procedure, and the architectural consequence from the diagram,” together with the words they substituted. It supports that claim for these six readings of this diagram. A session in which you explained a mark is discarded. The study does not speak about simulation error, about language-model decisions, or about preference against another notation.</p>
+</main>
+</body>
+</html>

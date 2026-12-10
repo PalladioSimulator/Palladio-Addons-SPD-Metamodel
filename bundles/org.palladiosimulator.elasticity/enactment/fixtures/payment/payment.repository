@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<repository:Repository xmi:version="2.0"
+    xmlns:xmi="http://www.omg.org/XMI"
+    xmlns:repository="http://palladiosimulator.org/PalladioComponentModel/Repository/5.2"
+    id="_repo" entityName="PaymentRepository">
+  <components__Repository xsi:type="repository:BasicComponent"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      id="_comp_lb" entityName="PaymentLB">
+    <providedRoles_InterfaceProvidingEntity xsi:type="repository:OperationProvidedRole"
+        id="_prov_lb" providedInterface__OperationProvidedRole="#_iface"/>
+    <requiredRoles_InterfaceRequiringEntity xsi:type="repository:OperationRequiredRole"
+        id="_req_lb" requiredInterface__OperationRequiredRole="#_iface"/>
+  </components__Repository>
+  <components__Repository xsi:type="repository:BasicComponent"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      id="_comp_pay" entityName="Payment">
+    <providedRoles_InterfaceProvidingEntity xsi:type="repository:OperationProvidedRole"
+        id="_prov_pay" providedInterface__OperationProvidedRole="#_iface"/>
+  </components__Repository>
+  <interfaces__Repository xsi:type="repository:OperationInterface"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      id="_iface" entityName="IPayment">
+    <signatures__OperationInterface id="_op_pay" entityName="authorize"/>
+  </interfaces__Repository>
+</repository:Repository>

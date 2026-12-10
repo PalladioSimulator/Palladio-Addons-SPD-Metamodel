@@ -1,10 +1,90 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?eclipse version="3.4"?>
 <plugin>
+
    <extension point="org.eclipse.emf.ecore.generated_package">
+      <!-- @generated Elasticity -->
       <package
             uri="http://palladiosimulator.org/Elasticity/2.0"
             class="org.palladiosimulator.elasticity.ElasticityPackage"
             genModel="model/Elasticity.genmodel"/>
    </extension>
+
+   <extension point="org.eclipse.emf.ecore.generated_package">
+      <!-- @generated Elasticity -->
+      <package
+            uri="http://palladiosimulator.org/Elasticity/Core/2.0"
+            class="org.palladiosimulator.elasticity.core.CorePackage"
+            genModel="model/Elasticity.genmodel"/>
+   </extension>
+
+   <extension point="org.eclipse.emf.ecore.generated_package">
+      <!-- @generated Elasticity -->
+      <package
+            uri="http://palladiosimulator.org/Elasticity/Scalable/2.0"
+            class="org.palladiosimulator.elasticity.scalable.ScalablePackage"
+            genModel="model/Elasticity.genmodel"/>
+   </extension>
+
+   <extension point="org.eclipse.emf.ecore.generated_package">
+      <!-- @generated Elasticity -->
+      <package
+            uri="http://palladiosimulator.org/Elasticity/Policies/2.0"
+            class="org.palladiosimulator.elasticity.policies.PoliciesPackage"
+            genModel="model/Elasticity.genmodel"/>
+   </extension>
+
+   <extension point="org.eclipse.emf.ecore.generated_package">
+      <!-- @generated Elasticity -->
+      <package
+            uri="http://palladiosimulator.org/Elasticity/Reactive/2.0"
+            class="org.palladiosimulator.elasticity.reactive.ReactivePackage"
+            genModel="model/Elasticity.genmodel"/>
+   </extension>
+
+   <extension point="org.eclipse.emf.ecore.generated_package">
+      <!-- @generated Elasticity -->
+      <package
+            uri="http://palladiosimulator.org/Elasticity/Observations/2.0"
+            class="org.palladiosimulator.elasticity.observations.ObservationsPackage"
+            genModel="model/Elasticity.genmodel"/>
+   </extension>
+
+   <extension point="org.eclipse.emf.ecore.generated_package">
+      <!-- @generated Elasticity -->
+      <package
+            uri="http://palladiosimulator.org/Elasticity/Actions/2.0"
+            class="org.palladiosimulator.elasticity.actions.ActionsPackage"
+            genModel="model/Elasticity.genmodel"/>
+   </extension>
+
+   <extension point="org.eclipse.emf.ecore.generated_package">
+      <!-- @generated Elasticity -->
+      <package
+            uri="http://palladiosimulator.org/Elasticity/Learning/2.0"
+            class="org.palladiosimulator.elasticity.learning.LearningPackage"
+            genModel="model/Elasticity.genmodel"/>
+   </extension>
+
+   <extension point="org.eclipse.emf.ecore.generated_package">
+      <!-- @generated Elasticity -->
+      <package
+            uri="http://palladiosimulator.org/Elasticity/Constraints/2.0"
+            class="org.palladiosimulator.elasticity.constraints.ConstraintsPackage"
+            genModel="model/Elasticity.genmodel"/>
+   </extension>
+
+   <!-- Same pattern as pathmap://PCM_MODELS/ in org.palladiosimulator.pcm.resources -->
+   <extension point="org.eclipse.emf.ecore.uri_mapping">
+      <mapping
+            source="pathmap://ELASTICITY_CATALOG/"
+            target="platform:/plugin/org.palladiosimulator.elasticity/catalog/"/>
+   </extension>
+
+   <extension point="org.eclipse.emf.ecore.extension_parser">
+      <parser
+            type="elasticitycatalog"
+            class="org.eclipse.emf.ecore.xmi.impl.XMIResourceFactoryImpl"/>
+   </extension>
+
 </plugin>

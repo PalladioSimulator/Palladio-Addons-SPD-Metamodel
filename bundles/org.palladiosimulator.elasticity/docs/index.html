@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Elasticity 2.0 — notes and design artifacts</title>
+<style>
+  :root { color-scheme: light; }
+  body {
+    font: 17px/1.5 Georgia, "Iowan Old Style", serif;
+    color: #1c1a17;
+    background: #f7f4ee;
+    margin: 0;
+  }
+  main { max-width: 46rem; margin: 0 auto; padding: 2.5rem 1.4rem 4rem; }
+  h1 { font-size: 1.85rem; font-weight: 600; line-height: 1.2; margin: 0 0 .4rem; }
+  h2 {
+    font-size: 1.15rem;
+    font-weight: 600;
+    margin: 2.2rem 0 .6rem;
+    padding-top: .8rem;
+    border-top: 1px solid #d9d1c4;
+  }
+  p.lead { margin: 0 0 1.2rem; color: #3d3832; }
+  nav.toc { margin: 1.2rem 0 0; }
+  nav.toc a { margin-right: .9rem; white-space: nowrap; }
+  ul { list-style: none; padding: 0; margin: 0; }
+  li { margin: 0 0 .85rem; }
+  a { color: #0b4f6c; }
+  .what { display: block; color: #3d3832; }
+  .src { color: #6b645b; font-size: .92rem; }
+  code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .86em; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Elasticity 2.0 — notes and design artifacts</h1>
+  <p class="lead">Working notes for the viewpoint, its coupling to Palladio, the bigraph semantics, and the ECSA manuscript. Open a title to read that artifact. Markdown sources are named beside the page when both exist.</p>
+  <nav class="toc">
+    <a href="#viewpoint">Viewpoint</a>
+    <a href="#semantics">Semantics</a>
+    <a href="#cloud">Cloud</a>
+    <a href="#metamodel">Metamodel</a>
+    <a href="#examples">Examples</a>
+    <a href="#paper">Paper and evaluation</a>
+    <a href="#thesis">Thesis notes</a>
+  </nav>
+
+  <h2 id="viewpoint">Viewpoint and Palladio</h2>
+  <ul>
+    <li>
+      <a href="VIEWPOINT-PALLADIO-COUPLING.html">Coupling the elasticity view type to Palladio</a>
+      <span class="what">How a policy on a target type edits the system, allocation, and resource environment. Starts from SPD, compares couplings, and settles the reaction families.</span>
+      <span class="src">Source: VIEWPOINT-PALLADIO-COUPLING.md</span>
+    </li>
+    <li>
+      <a href="../README.md">Bundle readme</a>
+      <span class="what">The split that the metamodel keeps: scalable architecture, policy set, and the thin pattern catalog.</span>
+    </li>
+    <li>
+      <a href="../catalog/specs/README.md">Pattern catalog</a>
+      <span class="what">Sidecar specs for the infrastructure pool, the assembly replica, and the competing consumer. The specs are not Ecore.</span>
+      <span class="src">Also PATTERN-CATALOG.md in this folder.</span>
+    </li>
+    <li>
+      <a href="../enactment/README.md">Enactment contract</a>
+      <span class="what">What <code>enact.py</code> implements today: the wide homogeneous-replica rules, and the report Slingshot is meant to match.</span>
+    </li>
+  </ul>
+
+  <h2 id="semantics">Semantics</h2>
+  <ul>
+    <li>
+      <a href="SEMANTICS-BIGRAPHS-PALLADIO.md">Semantics of the elasticity viewpoint</a>
+      <span class="what">The prose report: controls, sorting, the five reaction families, projection into Palladio, and what the first enactor runs.</span>
+    </li>
+    <li>
+      <a href="semantics/main.pdf">Formal definition (PDF)</a>
+      <span class="what">The same semantic as a LaTeX note, with the signature, the rules, and the payment derivation.</span>
+      <span class="src">Source: semantics/main.tex</span>
+    </li>
+    <li>
+      <a href="semantics/bigraph-animation.html">Animated payment step</a>
+      <span class="what">One wide reaction on the payment fragment, with and without spare capacity. The two-rule pending form is named and not drawn.</span>
+    </li>
+    <li>
+      <a href="SEMANTIC-DESIGN-PROPOSAL.md">Initial semantic proposal</a>
+      <span class="what">Why a bigraph reactive system is the definition, and how a Java applicator tested against it would sit next to Slingshot.</span>
+    </li>
+    <li>
+      <a href="FIRST-SEMANTIC-PLAN.md">Plan for the first testable semantic</a>
+      <span class="what">The slice that was implemented: homogeneous replica, wide variant, unit steps, Palladio models in and out.</span>
+    </li>
+  </ul>
+
+  <h2 id="cloud">Cloud scaling</h2>
+  <ul>
+    <li>
+      <a href="CLOUD-SCALING-SEMANTICS.html">Cloud scaling semantics a performance model can take</a>
+      <span class="what">What AWS, GCP, Azure, and Kubernetes actually change: replica counts, machines for unschedulable pods, baked scale sets, queues, and vertical requests.</span>
+      <span class="src">Source: CLOUD-SCALING-SEMANTICS.md</span>
+    </li>
+  </ul>
+
+  <h2 id="metamodel">Metamodel, migration, and review</h2>
+  <ul>
+    <li>
+      <a href="REDESIGN.md">Metamodel redesign</a>
+      <span class="what">The Elasticity 2.0 design relative to SPD 1.0.</span>
+    </li>
+    <li>
+      <a href="COMPARISON.md">SPD 1.0 and Elasticity 2.0</a>
+      <span class="what">Side-by-side of the old and new metamodels.</span>
+    </li>
+    <li>
+      <a href="MIGRATION.md">Migration from SPD</a>
+      <span class="what">How an SPD model is carried into an elasticity viewpoint.</span>
+    </li>
+    <li>
+      <a href="SPD-TO-ELASTICITY.html">SPD to Elasticity, on small examples</a>
+      <span class="what">Worked instances of that migration.</span>
+    </li>
+    <li>
+      <a href="Elasticity-diagram.html">Metamodel diagram</a>
+    </li>
+    <li>
+      <a href="METAMODEL-EXPLORER.html">Metamodel explorer</a>
+    </li>
+    <li>
+      <a href="METAMODEL-CHANGES-SLIDES.html">Slides of the largest metamodel changes</a>
+    </li>
+    <li>
+      <a href="METAMODEL-DESIGN-QUESTIONNAIRE.html">Design-review questionnaire</a>
+      <span class="src">Also METAMODEL-DESIGN-QUESTIONNAIRE.md and the PDF of the same name.</span>
+    </li>
+    <li>
+      <a href="FURTHER_CHANGES.md">Further changes beyond this branch</a>
+    </li>
+    <li>
+      <a href="QUIRKS-ELASTICITY.md">Slingshot SPD quirks against Elasticity 2.0</a>
+    </li>
+  </ul>
+
+  <h2 id="examples">Example graphs</h2>
+  <ul>
+    <li>
+      <a href="CloudNativeShop-graph.html">CloudNativeShop</a>
+      <span class="what">Seven groups, mixed cardinality kinds, and the Palladio elements they bind.</span>
+    </li>
+    <li>
+      <a href="PersonalizedAI-graph.html">PersonalizedAI</a>
+      <span class="what">The same kind of map for the serving pipeline.</span>
+    </li>
+  </ul>
+
+  <h2 id="paper">Paper and evaluation</h2>
+  <ul>
+    <li>
+      <a href="../../../papers/ecsa-2027-elasticity-viewpoint/main.pdf">Working ECSA draft</a>
+      <span class="what">The manuscript written in this repository: viewpoint, research questions, and the TeaStore protocol. Authors are present because this is the working copy.</span>
+      <span class="src">Folder readme: papers/ecsa-2027-elasticity-viewpoint/README.md</span>
+    </li>
+    <li>
+      <a href="../../../papers/ecsa-2027-elasticity-viewpoint/EVALUATION-PLAN.md">Evaluation plan</a>
+    </li>
+    <li>
+      <a href="ARCHITECT-VALIDATION.html">Approaching architects to validate the viewpoint</a>
+      <span class="what">Who to invite, the five terms to brief them with, the words to leave out of the session, and three reading tasks.</span>
+    </li>
+    <li>
+      <a href="../../../papers/ecsa-2027-elasticity-viewpoint/elasticity-formalisms.html">Formalisms for specifying elasticity</a>
+      <span class="what">The history of the claim, including procedure-appropriate feedback and finding a policy for a fixed architecture.</span>
+    </li>
+    <li>
+      <a href="../../../papers/ecsa-2027-elasticity-viewpoint/viewpoint-evaluation.html">Viewpoint evaluation diagram</a>
+    </li>
+    <li>
+      <a href="../../../papers/ecsa-2027-elasticity-viewpoint/eurema-evaluation.html">Viewpoint and EUREMA</a>
+    </li>
+    <li>
+      <a href="../../../papers/ecsa-2027-elasticity-viewpoint/expert-evaluation-slides.html">Expert-evaluation slides</a>
+      <span class="src">Notes: EXPERT-EVALUATION.md</span>
+    </li>
+    <li>
+      <a href="../../../../../paper-orchestra/paper_output_elasticity/final_paper.pdf">PaperOrchestra manuscript</a>
+      <span class="what">The generated draft. Nineteen pages. The bibliography from that run has four entries.</span>
+    </li>
+    <li>
+      <a href="../../../../../paper-orchestra/paper_output_elasticity/content_refinement_workdir/peer_reviews/reviews.html">Peer reviews of that draft</a>
+      <span class="what">Initial review and the three rewrites. Overall score stayed 4/10.</span>
+    </li>
+    <li>
+      <a href="../../../../../paper-orchestra/datasets/elasticity-viewpoint/raw_materials/idea_sparse.md">Materials given to the generator</a>
+      <span class="what">The claim, the semantic, and RQ1–RQ5 as specified.</span>
+      <span class="src">Companion: experimental_log.md in the same folder. The run copied both under paper_output_elasticity/raw_materials/.</span>
+    </li>
+  </ul>
+
+  <h2 id="thesis">Thesis notes</h2>
+  <ul>
+    <li>
+      <a href="FROM-EXISTING-WORK-TO-THESIS.md">From the existing work to a thesis story</a>
+      <span class="src">PDF of the same name is in this folder.</span>
+    </li>
+    <li>
+      <a href="STUDENT-HANDOUT-THESIS-PROPOSAL.md">Student handout for a thesis proposal</a>
+      <span class="src">PDFs: STUDENT-HANDOUT-THESIS-PROPOSAL.pdf and STUDENT-HANDOUT-THESIS-PROPOSAL-architecture-vocab.pdf.</span>
+    </li>
+    <li>
+      <a href="thesis-ideas-mindmap.html">Thesis ideas mind map</a>
+    </li>
+    <li>
+      <a href="thesis-scope-personalized-ai-elasticity.pdf">Scope note for the personalised-AI elasticity thesis</a>
+    </li>
+  </ul>
+</main>
+</body>
+</html>

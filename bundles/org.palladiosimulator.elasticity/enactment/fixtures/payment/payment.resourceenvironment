@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<resourceenvironment:ResourceEnvironment xmi:version="2.0"
+    xmlns:xmi="http://www.omg.org/XMI"
+    xmlns:resourceenvironment="http://palladiosimulator.org/PalladioComponentModel/ResourceEnvironment/5.2"
+    id="_env" entityName="PaymentEnvironment">
+  <resourceContainer_ResourceEnvironment id="_rc_app" entityName="AppServer">
+    <activeResourceSpecifications_ResourceContainer id="_cpu_app"
+        requiredResource_ProcessingResourceSpecification="pathmap://PCM_MODELS/Palladio.resourcetype#_oro4gG3fEdy4YaaT-RYrLQ">
+      <processingRate_ProcessingResourceSpecification specification="1"/>
+    </activeResourceSpecifications_ResourceContainer>
+  </resourceContainer_ResourceEnvironment>
+  <linkingResources__ResourceEnvironment id="_link" entityName="LAN"
+      connectedResourceContainers_LinkingResource="_rc_app"/>
+</resourceenvironment:ResourceEnvironment>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<system:System xmi:version="2.0"
+    xmlns:xmi="http://www.omg.org/XMI"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xmlns:system="http://palladiosimulator.org/PalladioComponentModel/System/5.2"
+    xmlns:composition="http://palladiosimulator.org/PalladioComponentModel/Core/Composition/5.2"
+    id="_sys" entityName="PaymentSystem">
+  <assemblyContexts__ComposedStructure id="_asm_lb" entityName="PaymentLB"
+      encapsulatedComponent__AssemblyContext="payment.repository#_comp_lb"/>
+  <assemblyContexts__ComposedStructure id="_asm_pay" entityName="Payment"
+      encapsulatedComponent__AssemblyContext="payment.repository#_comp_pay"/>
+  <connectors__ComposedStructure xsi:type="composition:AssemblyConnector"
+      id="_conn_pay" entityName="LB_to_Payment"
+      requiringAssemblyContext_AssemblyConnector="_asm_lb"
+      providingAssemblyContext_AssemblyConnector="_asm_pay"
+      requiredRole_AssemblyConnector="payment.repository#_req_lb"
+      providedRole_AssemblyConnector="payment.repository#_prov_pay"/>
+</system:System>

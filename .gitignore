@@ -1,4 +1,6 @@
 **/bin/
 **/target/
+# Local manuscript drafts (ECSA 2027 and similar). Do not commit.
+/papers/
 !bundles/org.palladiosimulator.spd/src/org/palladiosimulator/spd/constraints/target/
 .DS_Store

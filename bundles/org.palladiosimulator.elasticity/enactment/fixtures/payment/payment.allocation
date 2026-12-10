@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<allocation:Allocation xmi:version="2.0"
+    xmlns:xmi="http://www.omg.org/XMI"
+    xmlns:allocation="http://palladiosimulator.org/PalladioComponentModel/Allocation/5.2"
+    id="_alloc" entityName="PaymentAllocation"
+    system_Allocation="payment.system#/"
+    targetResourceEnvironment_Allocation="payment.resourceenvironment#/">
+  <allocationContexts_Allocation id="_alloc_lb"
+      assemblyContext_AllocationContext="payment.system#_asm_lb"
+      resourceContainer_AllocationContext="payment.resourceenvironment#_rc_app"/>
+  <allocationContexts_Allocation id="_alloc_pay"
+      assemblyContext_AllocationContext="payment.system#_asm_pay"
+      resourceContainer_AllocationContext="payment.resourceenvironment#_rc_app"/>
+</allocation:Allocation>

@@ -1,0 +1,275 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<genmodel:GenModel xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:ecore="http://www.eclipse.org/emf/2002/Ecore"
+    xmlns:genmodel="http://www.eclipse.org/emf/2002/GenModel"
+    copyrightText="Copyright by palladiosimulator.org"
+    modelDirectory="/org.palladiosimulator.elasticity/src"
+    editDirectory="/org.palladiosimulator.elasticity.edit/src" editorDirectory="/org.palladiosimulator.elasticity.editor/src"
+    modelPluginID="org.palladiosimulator.elasticity"
+    modelName="Elasticity"
+    editPluginID="org.palladiosimulator.elasticity.edit" editorPluginID="org.palladiosimulator.elasticity.editor"
+    importerID="org.eclipse.emf.importer.ecore"
+    complianceLevel="21.0"
+    copyrightFields="false"
+    language="en"
+    usedGenPackages="platform:/plugin/org.eclipse.emf.ecore/model/Ecore.genmodel#//ecore"
+    importOrganizing="true"
+    cleanup="true"
+    codeFormatting="true"
+    updateClasspath="false">
+  <foreignModel>Elasticity.ecore</foreignModel>
+  <genPackages prefix="Elasticity" basePackage="org.palladiosimulator" disposableProviderFactory="true"
+      ecorePackage="Elasticity.ecore#/">
+    <genClasses ecoreClass="Elasticity.ecore#//ElasticityViewpoint">
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference Elasticity.ecore#//ElasticityViewpoint/scalableArchitecture"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference Elasticity.ecore#//ElasticityViewpoint/policySet"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference Elasticity.ecore#//ElasticityViewpoint/localCatalog"/>
+    </genClasses>
+    <nestedGenPackages prefix="Core" basePackage="org.palladiosimulator.elasticity" disposableProviderFactory="true"
+        ecorePackage="Elasticity.ecore#//core">
+      <genClasses image="false" ecoreClass="Elasticity.ecore#//core/NamedEntity">
+        <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Elasticity.ecore#//core/NamedEntity/id"/>
+        <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Elasticity.ecore#//core/NamedEntity/entityName"/>
+      </genClasses>
+    </nestedGenPackages>
+    <nestedGenPackages prefix="Scalable" basePackage="org.palladiosimulator.elasticity" disposableProviderFactory="true"
+        ecorePackage="Elasticity.ecore#//scalable">
+      <genClasses ecoreClass="Elasticity.ecore#//scalable/ScalableArchitecture">
+        <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference Elasticity.ecore#//scalable/ScalableArchitecture/groups"/>
+      </genClasses>
+      <genEnums typeSafeEnumCompatible="false" ecoreEnum="Elasticity.ecore#//scalable/CardinalityKind">
+        <genEnumLiterals ecoreEnumLiteral="Elasticity.ecore#//scalable/CardinalityKind/HOMOGENEOUS_REPLICA"/>
+        <genEnumLiterals ecoreEnumLiteral="Elasticity.ecore#//scalable/CardinalityKind/INFRASTRUCTURE_POOL"/>
+        <genEnumLiterals ecoreEnumLiteral="Elasticity.ecore#//scalable/CardinalityKind/CONSUMER_POOL"/>
+        <genEnumLiterals ecoreEnumLiteral="Elasticity.ecore#//scalable/CardinalityKind/CUSTOM"/>
+      </genEnums>
+      <genClasses ecoreClass="Elasticity.ecore#//scalable/ScalableGroup">
+        <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Elasticity.ecore#//scalable/ScalableGroup/cardinalitySemantics"/>
+        <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference Elasticity.ecore#//scalable/ScalableGroup/patternApplication"/>
+        <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference Elasticity.ecore#//scalable/ScalableGroup/groupConstraints"/>
+      </genClasses>
+      <genEnums typeSafeEnumCompatible="false" ecoreEnum="Elasticity.ecore#//scalable/ArchitectureElementKind">
+        <genEnumLiterals ecoreEnumLiteral="Elasticity.ecore#//scalable/ArchitectureElementKind/RESOURCE_CONTAINER"/>
+        <genEnumLiterals ecoreEnumLiteral="Elasticity.ecore#//scalable/ArchitectureElementKind/RESOURCE_ENVIRONMENT"/>
+        <genEnumLiterals ecoreEnumLiteral="Elasticity.ecore#//scalable/ArchitectureElementKind/LINKING_RESOURCE"/>
+        <genEnumLiterals ecoreEnumLiteral="Elasticity.ecore#//scalable/ArchitectureElementKind/ASSEMBLY_CONTEXT"/>
+        <genEnumLiterals ecoreEnumLiteral="Elasticity.ecore#//scalable/ArchitectureElementKind/PASSIVE_RESOURCE"/>
+        <genEnumLiterals ecoreEnumLiteral="Elasticity.ecore#//scalable/ArchitectureElementKind/USAGE_SCENARIO"/>
+        <genEnumLiterals ecoreEnumLiteral="Elasticity.ecore#//scalable/ArchitectureElementKind/CUSTOM"/>
+      </genEnums>
+      <genClasses ecoreClass="Elasticity.ecore#//scalable/PatternCatalog">
+        <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference Elasticity.ecore#//scalable/PatternCatalog/definitions"/>
+      </genClasses>
+      <genClasses ecoreClass="Elasticity.ecore#//scalable/PatternDefinition">
+        <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Elasticity.ecore#//scalable/PatternDefinition/patternId"/>
+        <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Elasticity.ecore#//scalable/PatternDefinition/defaultCardinalitySemantics"/>
+        <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Elasticity.ecore#//scalable/PatternDefinition/specRef"/>
+        <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference Elasticity.ecore#//scalable/PatternDefinition/roles"/>
+      </genClasses>
+      <genClasses ecoreClass="Elasticity.ecore#//scalable/RoleType">
+        <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Elasticity.ecore#//scalable/RoleType/name"/>
+        <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Elasticity.ecore#//scalable/RoleType/elementKind"/>
+        <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Elasticity.ecore#//scalable/RoleType/required"/>
+      </genClasses>
+      <genClasses ecoreClass="Elasticity.ecore#//scalable/PatternApplication">
+        <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference Elasticity.ecore#//scalable/PatternApplication/definition"/>
+        <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference Elasticity.ecore#//scalable/PatternApplication/roleFillings"/>
+      </genClasses>
+      <genClasses ecoreClass="Elasticity.ecore#//scalable/RoleFilling">
+        <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference Elasticity.ecore#//scalable/RoleFilling/role"/>
+        <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Elasticity.ecore#//scalable/RoleFilling/elementRef"/>
+        <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Elasticity.ecore#//scalable/RoleFilling/elementKind"/>
+      </genClasses>
+    </nestedGenPackages>
+    <nestedGenPackages prefix="Policies" basePackage="org.palladiosimulator.elasticity" disposableProviderFactory="true"
+        ecorePackage="Elasticity.ecore#//policies">
+      <genClasses ecoreClass="Elasticity.ecore#//policies/ElasticityPolicySet">
+        <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference Elasticity.ecore#//policies/ElasticityPolicySet/policies"/>
+      </genClasses>
+      <genClasses ecoreClass="Elasticity.ecore#//policies/ElasticityPolicy">
+        <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Elasticity.ecore#//policies/ElasticityPolicy/active"/>
+        <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference Elasticity.ecore#//policies/ElasticityPolicy/target"/>
+        <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference Elasticity.ecore#//policies/ElasticityPolicy/decision"/>
+        <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference Elasticity.ecore#//policies/ElasticityPolicy/policyConstraints"/>
+      </genClasses>
+      <genClasses image="false" ecoreClass="Elasticity.ecore#//policies/DecisionProcedure"/>
+      <genClasses ecoreClass="Elasticity.ecore#//policies/ReactiveRuleProcedure">
+        <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference Elasticity.ecore#//policies/ReactiveRuleProcedure/trigger"/>
+        <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference Elasticity.ecore#//policies/ReactiveRuleProcedure/effect"/>
+      </genClasses>
+      <genClasses ecoreClass="Elasticity.ecore#//policies/ScheduledProcedure">
+        <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Elasticity.ecore#//policies/ScheduledProcedure/interval"/>
+        <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Elasticity.ecore#//policies/ScheduledProcedure/offset"/>
+        <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference Elasticity.ecore#//policies/ScheduledProcedure/effect"/>
+      </genClasses>
+      <genClasses ecoreClass="Elasticity.ecore#//policies/LearningProcedure">
+        <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Elasticity.ecore#//policies/LearningProcedure/interval"/>
+        <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Elasticity.ecore#//policies/LearningProcedure/intervalOffset"/>
+        <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference Elasticity.ecore#//policies/LearningProcedure/observations"/>
+        <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference Elasticity.ecore#//policies/LearningProcedure/actionSpace"/>
+        <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference Elasticity.ecore#//policies/LearningProcedure/reward"/>
+        <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference Elasticity.ecore#//policies/LearningProcedure/hyperParameters"/>
+        <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference Elasticity.ecore#//policies/LearningProcedure/algorithm"/>
+      </genClasses>
+      <genClasses ecoreClass="Elasticity.ecore#//policies/CompositeProcedure">
+        <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference Elasticity.ecore#//policies/CompositeProcedure/children"/>
+        <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Elasticity.ecore#//policies/CompositeProcedure/composition"/>
+      </genClasses>
+      <genEnums typeSafeEnumCompatible="false" ecoreEnum="Elasticity.ecore#//policies/CompositionKind">
+        <genEnumLiterals ecoreEnumLiteral="Elasticity.ecore#//policies/CompositionKind/PRIORITY"/>
+        <genEnumLiterals ecoreEnumLiteral="Elasticity.ecore#//policies/CompositionKind/AND"/>
+        <genEnumLiterals ecoreEnumLiteral="Elasticity.ecore#//policies/CompositionKind/OR"/>
+      </genEnums>
+    </nestedGenPackages>
+    <nestedGenPackages prefix="Reactive" basePackage="org.palladiosimulator.elasticity" disposableProviderFactory="true"
+        ecorePackage="Elasticity.ecore#//reactive">
+      <genClasses image="false" ecoreClass="Elasticity.ecore#//reactive/TriggerExpression"/>
+      <genClasses ecoreClass="Elasticity.ecore#//reactive/ComparisonTrigger">
+        <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference Elasticity.ecore#//reactive/ComparisonTrigger/observation"/>
+        <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Elasticity.ecore#//reactive/ComparisonTrigger/relationalOperator"/>
+        <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference Elasticity.ecore#//reactive/ComparisonTrigger/expected"/>
+      </genClasses>
+      <genClasses ecoreClass="Elasticity.ecore#//reactive/TrendTrigger">
+        <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference Elasticity.ecore#//reactive/TrendTrigger/observation"/>
+        <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Elasticity.ecore#//reactive/TrendTrigger/trend"/>
+      </genClasses>
+      <genClasses ecoreClass="Elasticity.ecore#//reactive/ComposedTrigger">
+        <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference Elasticity.ecore#//reactive/ComposedTrigger/operands"/>
+        <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Elasticity.ecore#//reactive/ComposedTrigger/logicalOperator"/>
+      </genClasses>
+      <genEnums typeSafeEnumCompatible="false" ecoreEnum="Elasticity.ecore#//reactive/RelationalOperator">
+        <genEnumLiterals ecoreEnumLiteral="Elasticity.ecore#//reactive/RelationalOperator/GreaterThan"/>
+        <genEnumLiterals ecoreEnumLiteral="Elasticity.ecore#//reactive/RelationalOperator/GreaterEqual"/>
+        <genEnumLiterals ecoreEnumLiteral="Elasticity.ecore#//reactive/RelationalOperator/LessThan"/>
+        <genEnumLiterals ecoreEnumLiteral="Elasticity.ecore#//reactive/RelationalOperator/LessEqual"/>
+        <genEnumLiterals ecoreEnumLiteral="Elasticity.ecore#//reactive/RelationalOperator/Equal"/>
+      </genEnums>
+      <genEnums typeSafeEnumCompatible="false" ecoreEnum="Elasticity.ecore#//reactive/LogicalOperator">
+        <genEnumLiterals ecoreEnumLiteral="Elasticity.ecore#//reactive/LogicalOperator/AND"/>
+        <genEnumLiterals ecoreEnumLiteral="Elasticity.ecore#//reactive/LogicalOperator/OR"/>
+        <genEnumLiterals ecoreEnumLiteral="Elasticity.ecore#//reactive/LogicalOperator/XOR"/>
+      </genEnums>
+      <genEnums typeSafeEnumCompatible="false" ecoreEnum="Elasticity.ecore#//reactive/TrendPattern">
+        <genEnumLiterals ecoreEnumLiteral="Elasticity.ecore#//reactive/TrendPattern/Increasing"/>
+        <genEnumLiterals ecoreEnumLiteral="Elasticity.ecore#//reactive/TrendPattern/Decreasing"/>
+        <genEnumLiterals ecoreEnumLiteral="Elasticity.ecore#//reactive/TrendPattern/NonIncreasing"/>
+        <genEnumLiterals ecoreEnumLiteral="Elasticity.ecore#//reactive/TrendPattern/NonDecreasing"/>
+      </genEnums>
+      <genClasses image="false" ecoreClass="Elasticity.ecore#//reactive/ExpectedValue"/>
+      <genClasses ecoreClass="Elasticity.ecore#//reactive/ExpectedPercentage">
+        <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Elasticity.ecore#//reactive/ExpectedPercentage/value"/>
+      </genClasses>
+      <genClasses ecoreClass="Elasticity.ecore#//reactive/ExpectedCount">
+        <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Elasticity.ecore#//reactive/ExpectedCount/count"/>
+      </genClasses>
+      <genClasses ecoreClass="Elasticity.ecore#//reactive/ExpectedTime">
+        <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Elasticity.ecore#//reactive/ExpectedTime/value"/>
+      </genClasses>
+    </nestedGenPackages>
+    <nestedGenPackages prefix="Observations" basePackage="org.palladiosimulator.elasticity" disposableProviderFactory="true"
+        ecorePackage="Elasticity.ecore#//observations">
+      <genEnums typeSafeEnumCompatible="false" ecoreEnum="Elasticity.ecore#//observations/MetricKind">
+        <genEnumLiterals ecoreEnumLiteral="Elasticity.ecore#//observations/MetricKind/CPU_UTILIZATION"/>
+        <genEnumLiterals ecoreEnumLiteral="Elasticity.ecore#//observations/MetricKind/MEMORY_UTILIZATION"/>
+        <genEnumLiterals ecoreEnumLiteral="Elasticity.ecore#//observations/MetricKind/HDD_UTILIZATION"/>
+        <genEnumLiterals ecoreEnumLiteral="Elasticity.ecore#//observations/MetricKind/NETWORK_UTILIZATION"/>
+        <genEnumLiterals ecoreEnumLiteral="Elasticity.ecore#//observations/MetricKind/TASK_COUNT"/>
+        <genEnumLiterals ecoreEnumLiteral="Elasticity.ecore#//observations/MetricKind/NUMBER_OF_ELEMENTS"/>
+        <genEnumLiterals ecoreEnumLiteral="Elasticity.ecore#//observations/MetricKind/OPERATION_RESPONSE_TIME"/>
+        <genEnumLiterals ecoreEnumLiteral="Elasticity.ecore#//observations/MetricKind/QUEUE_LENGTH"/>
+        <genEnumLiterals ecoreEnumLiteral="Elasticity.ecore#//observations/MetricKind/SIMULATION_TIME"/>
+        <genEnumLiterals ecoreEnumLiteral="Elasticity.ecore#//observations/MetricKind/CUSTOM"/>
+      </genEnums>
+      <genEnums typeSafeEnumCompatible="false" ecoreEnum="Elasticity.ecore#//observations/AggregationMethod">
+        <genEnumLiterals ecoreEnumLiteral="Elasticity.ecore#//observations/AggregationMethod/AVERAGE"/>
+        <genEnumLiterals ecoreEnumLiteral="Elasticity.ecore#//observations/AggregationMethod/MAX"/>
+        <genEnumLiterals ecoreEnumLiteral="Elasticity.ecore#//observations/AggregationMethod/MIN"/>
+        <genEnumLiterals ecoreEnumLiteral="Elasticity.ecore#//observations/AggregationMethod/MEDIAN"/>
+        <genEnumLiterals ecoreEnumLiteral="Elasticity.ecore#//observations/AggregationMethod/SUM"/>
+      </genEnums>
+      <genEnums typeSafeEnumCompatible="false" ecoreEnum="Elasticity.ecore#//observations/ObservationScopeKind">
+        <genEnumLiterals ecoreEnumLiteral="Elasticity.ecore#//observations/ObservationScopeKind/TARGET_GROUP_AGGREGATE"/>
+        <genEnumLiterals ecoreEnumLiteral="Elasticity.ecore#//observations/ObservationScopeKind/PCM_ELEMENT"/>
+        <genEnumLiterals ecoreEnumLiteral="Elasticity.ecore#//observations/ObservationScopeKind/SIMULATION"/>
+      </genEnums>
+      <genClasses ecoreClass="Elasticity.ecore#//observations/ObservationSpec">
+        <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Elasticity.ecore#//observations/ObservationSpec/metric"/>
+        <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Elasticity.ecore#//observations/ObservationSpec/customMetricId"/>
+        <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Elasticity.ecore#//observations/ObservationSpec/scope"/>
+        <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Elasticity.ecore#//observations/ObservationSpec/aggregation"/>
+        <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Elasticity.ecore#//observations/ObservationSpec/pcmElementRef"/>
+        <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Elasticity.ecore#//observations/ObservationSpec/windowLength"/>
+      </genClasses>
+    </nestedGenPackages>
+    <nestedGenPackages prefix="Actions" basePackage="org.palladiosimulator.elasticity" disposableProviderFactory="true"
+        ecorePackage="Elasticity.ecore#//actions">
+      <genClasses image="false" ecoreClass="Elasticity.ecore#//actions/ActionSpec"/>
+      <genClasses ecoreClass="Elasticity.ecore#//actions/StepAction">
+        <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Elasticity.ecore#//actions/StepAction/stepValue"/>
+      </genClasses>
+      <genClasses ecoreClass="Elasticity.ecore#//actions/RelativeAction">
+        <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Elasticity.ecore#//actions/RelativeAction/percentageGrowthValue"/>
+        <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Elasticity.ecore#//actions/RelativeAction/minAdjustmentValue"/>
+      </genClasses>
+      <genClasses ecoreClass="Elasticity.ecore#//actions/AbsoluteAction">
+        <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Elasticity.ecore#//actions/AbsoluteAction/goalValue"/>
+      </genClasses>
+      <genClasses image="false" ecoreClass="Elasticity.ecore#//actions/ActionSpace"/>
+      <genClasses ecoreClass="Elasticity.ecore#//actions/DiscreteStepActionSpace">
+        <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Elasticity.ecore#//actions/DiscreteStepActionSpace/minDelta"/>
+        <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Elasticity.ecore#//actions/DiscreteStepActionSpace/maxDelta"/>
+      </genClasses>
+    </nestedGenPackages>
+    <nestedGenPackages prefix="Learning" basePackage="org.palladiosimulator.elasticity" disposableProviderFactory="true"
+        ecorePackage="Elasticity.ecore#//learning">
+      <genClasses image="false" ecoreClass="Elasticity.ecore#//learning/RewardSpec"/>
+      <genClasses ecoreClass="Elasticity.ecore#//learning/ResponseTimeTargetReward">
+        <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Elasticity.ecore#//learning/ResponseTimeTargetReward/targetResponseTime"/>
+        <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Elasticity.ecore#//learning/ResponseTimeTargetReward/operationSignatureRef"/>
+        <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Elasticity.ecore#//learning/ResponseTimeTargetReward/aggregation"/>
+      </genClasses>
+      <genClasses ecoreClass="Elasticity.ecore#//learning/WeightedMultiObjectiveReward">
+        <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Elasticity.ecore#//learning/WeightedMultiObjectiveReward/sloWeight"/>
+        <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Elasticity.ecore#//learning/WeightedMultiObjectiveReward/costWeight"/>
+        <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Elasticity.ecore#//learning/WeightedMultiObjectiveReward/oscillationPenaltyWeight"/>
+        <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Elasticity.ecore#//learning/WeightedMultiObjectiveReward/targetResponseTime"/>
+      </genClasses>
+      <genClasses ecoreClass="Elasticity.ecore#//learning/LearningHyperParameters">
+        <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Elasticity.ecore#//learning/LearningHyperParameters/learningRate"/>
+        <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Elasticity.ecore#//learning/LearningHyperParameters/discountFactor"/>
+        <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Elasticity.ecore#//learning/LearningHyperParameters/epsilon"/>
+        <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Elasticity.ecore#//learning/LearningHyperParameters/initialization"/>
+      </genClasses>
+      <genEnums typeSafeEnumCompatible="false" ecoreEnum="Elasticity.ecore#//learning/InitializationType">
+        <genEnumLiterals ecoreEnumLiteral="Elasticity.ecore#//learning/InitializationType/OPTIMISTIC"/>
+        <genEnumLiterals ecoreEnumLiteral="Elasticity.ecore#//learning/InitializationType/PESSIMISTIC"/>
+        <genEnumLiterals ecoreEnumLiteral="Elasticity.ecore#//learning/InitializationType/KNOWLEDGE"/>
+      </genEnums>
+      <genClasses image="false" ecoreClass="Elasticity.ecore#//learning/LearningAlgorithm"/>
+      <genClasses ecoreClass="Elasticity.ecore#//learning/FuzzyQLearning"/>
+      <genClasses ecoreClass="Elasticity.ecore#//learning/FuzzySARSA"/>
+      <genClasses ecoreClass="Elasticity.ecore#//learning/TabularQLearning"/>
+    </nestedGenPackages>
+    <nestedGenPackages prefix="Constraints" basePackage="org.palladiosimulator.elasticity" disposableProviderFactory="true"
+        ecorePackage="Elasticity.ecore#//constraints">
+      <genClasses image="false" ecoreClass="Elasticity.ecore#//constraints/AbstractConstraint"/>
+      <genClasses image="false" ecoreClass="Elasticity.ecore#//constraints/PolicyConstraint"/>
+      <genClasses image="false" ecoreClass="Elasticity.ecore#//constraints/GroupConstraint"/>
+      <genClasses ecoreClass="Elasticity.ecore#//constraints/CooldownConstraint">
+        <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Elasticity.ecore#//constraints/CooldownConstraint/cooldownTime"/>
+        <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Elasticity.ecore#//constraints/CooldownConstraint/maxScalingOperations"/>
+      </genClasses>
+      <genClasses ecoreClass="Elasticity.ecore#//constraints/IntervalConstraint">
+        <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Elasticity.ecore#//constraints/IntervalConstraint/offset"/>
+        <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Elasticity.ecore#//constraints/IntervalConstraint/intervalDuration"/>
+        <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Elasticity.ecore#//constraints/IntervalConstraint/repeat"/>
+      </genClasses>
+      <genClasses ecoreClass="Elasticity.ecore#//constraints/TargetGroupSizeConstraint">
+        <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Elasticity.ecore#//constraints/TargetGroupSizeConstraint/minSize"/>
+        <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Elasticity.ecore#//constraints/TargetGroupSizeConstraint/maxSize"/>
+      </genClasses>
+      <genClasses ecoreClass="Elasticity.ecore#//constraints/ThrashingConstraint">
+        <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Elasticity.ecore#//constraints/ThrashingConstraint/minimumTimeNoThrashing"/>
+      </genClasses>
+    </nestedGenPackages>
+  </genPackages>
+</genmodel:GenModel>

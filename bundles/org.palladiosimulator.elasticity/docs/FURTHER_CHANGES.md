@@ -18,10 +18,11 @@
 
 ## Tooling
 
-1. GenModel + Java API generation for Elasticity 2.0.
-2. Eclipse tree editor / diagram notation update (view type visual language).
-3. Web editor: palette modes Reactive vs Learning; keep policy→group connector.
-4. Measuring-point generator from observations.
+1. ~~GenModel + Java API generation for Elasticity 2.0~~ (done: model + `elasticity.edit` + `elasticity.editor`).
+2. Elasticity feature + updatesite entry for model/edit/editor.
+3. Eclipse diagram notation update (view type visual language) beyond generated tree editors.
+4. Web editor: palette modes Reactive vs Learning; keep policy→group connector.
+5. Measuring-point generator from observations.
 
 ## Process
 
