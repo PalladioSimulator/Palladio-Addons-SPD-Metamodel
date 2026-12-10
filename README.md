@@ -160,3 +160,7 @@ There is **no** bulk rewrite of `org.palladiosimulator.spd*` on this branch — 
 Other tools build on the SPD meta-model; it is evolving. Use tags to see which tool matches which SPD version (e.g. graphical syntax → [v0.1](https://git.rss.iste.uni-stuttgart.de/slingshot/spd-meta-model/-/commits/v0.1)).
 
 Elasticity 2.0 is **not** yet a tagged runtime contract for Slingshot.
+
+## License
+
+This project is licensed under the [Eclipse Public License 2.0](LICENSE) (EPL-2.0), consistent with most PalladioSimulator projects.
