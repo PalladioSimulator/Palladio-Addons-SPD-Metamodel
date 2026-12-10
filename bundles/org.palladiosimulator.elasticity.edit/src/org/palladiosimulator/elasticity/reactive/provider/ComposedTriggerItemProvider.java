@@ -17,9 +17,10 @@ import org.eclipse.emf.edit.provider.ItemPropertyDescriptor;
 import org.eclipse.emf.edit.provider.ViewerNotification;
 
 import org.palladiosimulator.elasticity.reactive.ComposedTrigger;
-import org.palladiosimulator.elasticity.reactive.LogicalOperator;
 import org.palladiosimulator.elasticity.reactive.ReactiveFactory;
 import org.palladiosimulator.elasticity.reactive.ReactivePackage;
+
+import org.palladiosimulator.elasticity.provider.ArchitectPresentation;
 
 /**
  * This is the item provider adapter for a {@link org.palladiosimulator.elasticity.reactive.ComposedTrigger} object.
@@ -104,25 +105,22 @@ public class ComposedTriggerItemProvider extends TriggerExpressionItemProvider {
 	 * This returns ComposedTrigger.gif.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
-	 * @generated
+	 * @generated NOT
 	 */
 	@Override
 	public Object getImage(Object object) {
-		return overlayImage(object, getResourceLocator().getImage("full/obj16/ComposedTrigger"));
+		return overlayImage(object, getResourceLocator().getImage(ArchitectPresentation.ICON_TRIGGER));
 	}
 
 	/**
 	 * This returns the label text for the adapted class.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
-	 * @generated
+	 * @generated NOT
 	 */
 	@Override
 	public String getText(Object object) {
-		LogicalOperator labelValue = ((ComposedTrigger) object).getLogicalOperator();
-		String label = labelValue == null ? null : labelValue.toString();
-		return label == null || label.length() == 0 ? getString("_UI_ComposedTrigger_type")
-				: getString("_UI_ComposedTrigger_type") + " " + label;
+		return ArchitectPresentation.composedText((ComposedTrigger) object);
 	}
 
 	/**

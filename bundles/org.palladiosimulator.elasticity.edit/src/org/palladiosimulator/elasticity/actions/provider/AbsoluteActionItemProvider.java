@@ -17,6 +17,8 @@ import org.eclipse.emf.edit.provider.ViewerNotification;
 import org.palladiosimulator.elasticity.actions.AbsoluteAction;
 import org.palladiosimulator.elasticity.actions.ActionsPackage;
 
+import org.palladiosimulator.elasticity.provider.ArchitectPresentation;
+
 /**
  * This is the item provider adapter for a {@link org.palladiosimulator.elasticity.actions.AbsoluteAction} object.
  * <!-- begin-user-doc -->
@@ -70,23 +72,22 @@ public class AbsoluteActionItemProvider extends ActionSpecItemProvider {
 	 * This returns AbsoluteAction.gif.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
-	 * @generated
+	 * @generated NOT
 	 */
 	@Override
 	public Object getImage(Object object) {
-		return overlayImage(object, getResourceLocator().getImage("full/obj16/AbsoluteAction"));
+		return overlayImage(object, getResourceLocator().getImage(ArchitectPresentation.ICON_UP));
 	}
 
 	/**
 	 * This returns the label text for the adapted class.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
-	 * @generated
+	 * @generated NOT
 	 */
 	@Override
 	public String getText(Object object) {
-		AbsoluteAction absoluteAction = (AbsoluteAction) object;
-		return getString("_UI_AbsoluteAction_type") + " " + absoluteAction.getGoalValue();
+		return ArchitectPresentation.absoluteText((AbsoluteAction) object);
 	}
 
 	/**

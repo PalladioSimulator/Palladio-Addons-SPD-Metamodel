@@ -19,8 +19,9 @@ import org.eclipse.emf.edit.provider.ViewerNotification;
 import org.palladiosimulator.elasticity.observations.ObservationsFactory;
 
 import org.palladiosimulator.elasticity.reactive.ReactivePackage;
-import org.palladiosimulator.elasticity.reactive.TrendPattern;
 import org.palladiosimulator.elasticity.reactive.TrendTrigger;
+
+import org.palladiosimulator.elasticity.provider.ArchitectPresentation;
 
 /**
  * This is the item provider adapter for a {@link org.palladiosimulator.elasticity.reactive.TrendTrigger} object.
@@ -105,25 +106,22 @@ public class TrendTriggerItemProvider extends TriggerExpressionItemProvider {
 	 * This returns TrendTrigger.gif.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
-	 * @generated
+	 * @generated NOT
 	 */
 	@Override
 	public Object getImage(Object object) {
-		return overlayImage(object, getResourceLocator().getImage("full/obj16/TrendTrigger"));
+		return overlayImage(object, getResourceLocator().getImage(ArchitectPresentation.ICON_TRIGGER));
 	}
 
 	/**
 	 * This returns the label text for the adapted class.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
-	 * @generated
+	 * @generated NOT
 	 */
 	@Override
 	public String getText(Object object) {
-		TrendPattern labelValue = ((TrendTrigger) object).getTrend();
-		String label = labelValue == null ? null : labelValue.toString();
-		return label == null || label.length() == 0 ? getString("_UI_TrendTrigger_type")
-				: getString("_UI_TrendTrigger_type") + " " + label;
+		return ArchitectPresentation.trendText((TrendTrigger) object);
 	}
 
 	/**

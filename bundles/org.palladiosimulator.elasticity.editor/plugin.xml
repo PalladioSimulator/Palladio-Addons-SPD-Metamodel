@@ -3,6 +3,11 @@
 
 <!--
  Copyright by palladiosimulator.org
+
+ Architects edit one .elasticity file. The catalog is a separate .elasticitycatalog.
+ Regenerating this file from Elasticity.genmodel restores editors for the nested
+ packages (policies, reactive, observations, actions, learning, constraints, and
+ .scalable). Keep only the two editors below.
 -->
 
 <plugin>
@@ -35,199 +40,15 @@
       </editor>
    </extension>
 
-   <extension point="org.eclipse.ui.newWizards">
-      <!-- @generated Elasticity -->
-      <category
-            id="org.eclipse.emf.ecore.Wizard.category.ID"
-            name="%_UI_Wizard_category"/>
-      <wizard
-            id="org.palladiosimulator.elasticity.scalable.presentation.ScalableModelWizardID"
-            name="%_UI_ScalableModelWizard_label"
-            class="org.palladiosimulator.elasticity.scalable.presentation.ScalableModelWizard"
-            category="org.eclipse.emf.ecore.Wizard.category.ID"
-            icon="icons/full/obj16/ScalableModelFile.gif">
-         <description>%_UI_ScalableModelWizard_description</description>
-         <selection class="org.eclipse.core.resources.IResource"/>
-      </wizard>
-   </extension>
-
    <extension point="org.eclipse.ui.editors">
-      <!-- @generated Elasticity -->
+      <!-- @generated Scalable -->
       <editor
             id="org.palladiosimulator.elasticity.scalable.presentation.ScalableEditorID"
-            name="%_UI_ScalableEditor_label"
+            name="Elasticity Catalog"
             icon="icons/full/obj16/ScalableModelFile.gif"
-            extensions="scalable,elasticitycatalog"
+            extensions="elasticitycatalog"
             class="org.palladiosimulator.elasticity.scalable.presentation.ScalableEditor"
             contributorClass="org.palladiosimulator.elasticity.scalable.presentation.ScalableActionBarContributor">
-      </editor>
-   </extension>
-
-   <extension point="org.eclipse.ui.newWizards">
-      <!-- @generated Elasticity -->
-      <category
-            id="org.eclipse.emf.ecore.Wizard.category.ID"
-            name="%_UI_Wizard_category"/>
-      <wizard
-            id="org.palladiosimulator.elasticity.policies.presentation.PoliciesModelWizardID"
-            name="%_UI_PoliciesModelWizard_label"
-            class="org.palladiosimulator.elasticity.policies.presentation.PoliciesModelWizard"
-            category="org.eclipse.emf.ecore.Wizard.category.ID"
-            icon="icons/full/obj16/PoliciesModelFile.gif">
-         <description>%_UI_PoliciesModelWizard_description</description>
-         <selection class="org.eclipse.core.resources.IResource"/>
-      </wizard>
-   </extension>
-
-   <extension point="org.eclipse.ui.editors">
-      <!-- @generated Elasticity -->
-      <editor
-            id="org.palladiosimulator.elasticity.policies.presentation.PoliciesEditorID"
-            name="%_UI_PoliciesEditor_label"
-            icon="icons/full/obj16/PoliciesModelFile.gif"
-            extensions="policies"
-            class="org.palladiosimulator.elasticity.policies.presentation.PoliciesEditor"
-            contributorClass="org.palladiosimulator.elasticity.policies.presentation.PoliciesActionBarContributor">
-      </editor>
-   </extension>
-
-   <extension point="org.eclipse.ui.newWizards">
-      <!-- @generated Elasticity -->
-      <category
-            id="org.eclipse.emf.ecore.Wizard.category.ID"
-            name="%_UI_Wizard_category"/>
-      <wizard
-            id="org.palladiosimulator.elasticity.reactive.presentation.ReactiveModelWizardID"
-            name="%_UI_ReactiveModelWizard_label"
-            class="org.palladiosimulator.elasticity.reactive.presentation.ReactiveModelWizard"
-            category="org.eclipse.emf.ecore.Wizard.category.ID"
-            icon="icons/full/obj16/ReactiveModelFile.gif">
-         <description>%_UI_ReactiveModelWizard_description</description>
-         <selection class="org.eclipse.core.resources.IResource"/>
-      </wizard>
-   </extension>
-
-   <extension point="org.eclipse.ui.editors">
-      <!-- @generated Elasticity -->
-      <editor
-            id="org.palladiosimulator.elasticity.reactive.presentation.ReactiveEditorID"
-            name="%_UI_ReactiveEditor_label"
-            icon="icons/full/obj16/ReactiveModelFile.gif"
-            extensions="reactive"
-            class="org.palladiosimulator.elasticity.reactive.presentation.ReactiveEditor"
-            contributorClass="org.palladiosimulator.elasticity.reactive.presentation.ReactiveActionBarContributor">
-      </editor>
-   </extension>
-
-   <extension point="org.eclipse.ui.newWizards">
-      <!-- @generated Elasticity -->
-      <category
-            id="org.eclipse.emf.ecore.Wizard.category.ID"
-            name="%_UI_Wizard_category"/>
-      <wizard
-            id="org.palladiosimulator.elasticity.observations.presentation.ObservationsModelWizardID"
-            name="%_UI_ObservationsModelWizard_label"
-            class="org.palladiosimulator.elasticity.observations.presentation.ObservationsModelWizard"
-            category="org.eclipse.emf.ecore.Wizard.category.ID"
-            icon="icons/full/obj16/ObservationsModelFile.gif">
-         <description>%_UI_ObservationsModelWizard_description</description>
-         <selection class="org.eclipse.core.resources.IResource"/>
-      </wizard>
-   </extension>
-
-   <extension point="org.eclipse.ui.editors">
-      <!-- @generated Elasticity -->
-      <editor
-            id="org.palladiosimulator.elasticity.observations.presentation.ObservationsEditorID"
-            name="%_UI_ObservationsEditor_label"
-            icon="icons/full/obj16/ObservationsModelFile.gif"
-            extensions="observations"
-            class="org.palladiosimulator.elasticity.observations.presentation.ObservationsEditor"
-            contributorClass="org.palladiosimulator.elasticity.observations.presentation.ObservationsActionBarContributor">
-      </editor>
-   </extension>
-
-   <extension point="org.eclipse.ui.newWizards">
-      <!-- @generated Elasticity -->
-      <category
-            id="org.eclipse.emf.ecore.Wizard.category.ID"
-            name="%_UI_Wizard_category"/>
-      <wizard
-            id="org.palladiosimulator.elasticity.actions.presentation.ActionsModelWizardID"
-            name="%_UI_ActionsModelWizard_label"
-            class="org.palladiosimulator.elasticity.actions.presentation.ActionsModelWizard"
-            category="org.eclipse.emf.ecore.Wizard.category.ID"
-            icon="icons/full/obj16/ActionsModelFile.gif">
-         <description>%_UI_ActionsModelWizard_description</description>
-         <selection class="org.eclipse.core.resources.IResource"/>
-      </wizard>
-   </extension>
-
-   <extension point="org.eclipse.ui.editors">
-      <!-- @generated Elasticity -->
-      <editor
-            id="org.palladiosimulator.elasticity.actions.presentation.ActionsEditorID"
-            name="%_UI_ActionsEditor_label"
-            icon="icons/full/obj16/ActionsModelFile.gif"
-            extensions="actions"
-            class="org.palladiosimulator.elasticity.actions.presentation.ActionsEditor"
-            contributorClass="org.palladiosimulator.elasticity.actions.presentation.ActionsActionBarContributor">
-      </editor>
-   </extension>
-
-   <extension point="org.eclipse.ui.newWizards">
-      <!-- @generated Elasticity -->
-      <category
-            id="org.eclipse.emf.ecore.Wizard.category.ID"
-            name="%_UI_Wizard_category"/>
-      <wizard
-            id="org.palladiosimulator.elasticity.learning.presentation.LearningModelWizardID"
-            name="%_UI_LearningModelWizard_label"
-            class="org.palladiosimulator.elasticity.learning.presentation.LearningModelWizard"
-            category="org.eclipse.emf.ecore.Wizard.category.ID"
-            icon="icons/full/obj16/LearningModelFile.gif">
-         <description>%_UI_LearningModelWizard_description</description>
-         <selection class="org.eclipse.core.resources.IResource"/>
-      </wizard>
-   </extension>
-
-   <extension point="org.eclipse.ui.editors">
-      <!-- @generated Elasticity -->
-      <editor
-            id="org.palladiosimulator.elasticity.learning.presentation.LearningEditorID"
-            name="%_UI_LearningEditor_label"
-            icon="icons/full/obj16/LearningModelFile.gif"
-            extensions="learning"
-            class="org.palladiosimulator.elasticity.learning.presentation.LearningEditor"
-            contributorClass="org.palladiosimulator.elasticity.learning.presentation.LearningActionBarContributor">
-      </editor>
-   </extension>
-
-   <extension point="org.eclipse.ui.newWizards">
-      <!-- @generated Elasticity -->
-      <category
-            id="org.eclipse.emf.ecore.Wizard.category.ID"
-            name="%_UI_Wizard_category"/>
-      <wizard
-            id="org.palladiosimulator.elasticity.constraints.presentation.ConstraintsModelWizardID"
-            name="%_UI_ConstraintsModelWizard_label"
-            class="org.palladiosimulator.elasticity.constraints.presentation.ConstraintsModelWizard"
-            category="org.eclipse.emf.ecore.Wizard.category.ID"
-            icon="icons/full/obj16/ConstraintsModelFile.gif">
-         <description>%_UI_ConstraintsModelWizard_description</description>
-         <selection class="org.eclipse.core.resources.IResource"/>
-      </wizard>
-   </extension>
-
-   <extension point="org.eclipse.ui.editors">
-      <!-- @generated Elasticity -->
-      <editor
-            id="org.palladiosimulator.elasticity.constraints.presentation.ConstraintsEditorID"
-            name="%_UI_ConstraintsEditor_label"
-            icon="icons/full/obj16/ConstraintsModelFile.gif"
-            extensions="constraints"
-            class="org.palladiosimulator.elasticity.constraints.presentation.ConstraintsEditor"
-            contributorClass="org.palladiosimulator.elasticity.constraints.presentation.ConstraintsActionBarContributor">
       </editor>
    </extension>
 

@@ -28,6 +28,8 @@ import org.palladiosimulator.elasticity.policies.PoliciesPackage;
 
 import org.palladiosimulator.elasticity.provider.ElasticityEditPlugin;
 
+import org.palladiosimulator.elasticity.provider.ArchitectPresentation;
+
 /**
  * This is the item provider adapter for a {@link org.palladiosimulator.elasticity.policies.ElasticityPolicy} object.
  * <!-- begin-user-doc -->
@@ -128,24 +130,22 @@ public class ElasticityPolicyItemProvider extends NamedEntityItemProvider {
 	 * This returns ElasticityPolicy.gif.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
-	 * @generated
+	 * @generated NOT
 	 */
 	@Override
 	public Object getImage(Object object) {
-		return overlayImage(object, getResourceLocator().getImage("full/obj16/ElasticityPolicy"));
+		return overlayImage(object, getResourceLocator().getImage(ArchitectPresentation.ICON_POLICY));
 	}
 
 	/**
 	 * This returns the label text for the adapted class.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
-	 * @generated
+	 * @generated NOT
 	 */
 	@Override
 	public String getText(Object object) {
-		String label = ((ElasticityPolicy) object).getId();
-		return label == null || label.length() == 0 ? getString("_UI_ElasticityPolicy_type")
-				: getString("_UI_ElasticityPolicy_type") + " " + label;
+		return ArchitectPresentation.policyText((ElasticityPolicy) object);
 	}
 
 	/**
@@ -153,7 +153,7 @@ public class ElasticityPolicyItemProvider extends NamedEntityItemProvider {
 	 * children and by creating a viewer notification, which it passes to {@link #fireNotifyChanged}.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
-	 * @generated
+	 * @generated NOT
 	 */
 	@Override
 	public void notifyChanged(Notification notification) {
@@ -161,14 +161,29 @@ public class ElasticityPolicyItemProvider extends NamedEntityItemProvider {
 
 		switch (notification.getFeatureID(ElasticityPolicy.class)) {
 		case PoliciesPackage.ELASTICITY_POLICY__ACTIVE:
+		case PoliciesPackage.ELASTICITY_POLICY__TARGET:
 			fireNotifyChanged(new ViewerNotification(notification, notification.getNotifier(), false, true));
 			return;
 		case PoliciesPackage.ELASTICITY_POLICY__DECISION:
+			fireNotifyChanged(new ViewerNotification(notification, notification.getNotifier(), true, true));
+			return;
 		case PoliciesPackage.ELASTICITY_POLICY__POLICY_CONSTRAINTS:
 			fireNotifyChanged(new ViewerNotification(notification, notification.getNotifier(), true, false));
 			return;
 		}
 		super.notifyChanged(notification);
+	}
+
+	/**
+	 * Procedure commands read as Reactive rule, Schedule, Learning, and Composite.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated NOT
+	 */
+	@Override
+	public String getCreateChildText(Object owner, Object feature, Object child, Collection<?> selection) {
+		String text = ArchitectPresentation.creationText(child);
+		return text.isEmpty() ? super.getCreateChildText(owner, feature, child, selection) : text;
 	}
 
 	/**

@@ -24,6 +24,8 @@ import org.palladiosimulator.elasticity.policies.PoliciesPackage;
 
 import org.palladiosimulator.elasticity.provider.ElasticityEditPlugin;
 
+import org.palladiosimulator.elasticity.provider.ArchitectPresentation;
+
 /**
  * This is the item provider adapter for a {@link org.palladiosimulator.elasticity.policies.ElasticityPolicySet} object.
  * <!-- begin-user-doc -->
@@ -90,24 +92,22 @@ public class ElasticityPolicySetItemProvider extends NamedEntityItemProvider {
 	 * This returns ElasticityPolicySet.gif.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
-	 * @generated
+	 * @generated NOT
 	 */
 	@Override
 	public Object getImage(Object object) {
-		return overlayImage(object, getResourceLocator().getImage("full/obj16/ElasticityPolicySet"));
+		return overlayImage(object, getResourceLocator().getImage(ArchitectPresentation.ICON_POLICY));
 	}
 
 	/**
 	 * This returns the label text for the adapted class.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
-	 * @generated
+	 * @generated NOT
 	 */
 	@Override
 	public String getText(Object object) {
-		String label = ((ElasticityPolicySet) object).getId();
-		return label == null || label.length() == 0 ? getString("_UI_ElasticityPolicySet_type")
-				: getString("_UI_ElasticityPolicySet_type") + " " + label;
+		return ArchitectPresentation.namedOr(((ElasticityPolicySet) object).getEntityName(), "Policies");
 	}
 
 	/**

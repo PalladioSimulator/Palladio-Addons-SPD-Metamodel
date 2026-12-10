@@ -32,7 +32,7 @@
       </genClasses>
     </nestedGenPackages>
     <nestedGenPackages prefix="Scalable" basePackage="org.palladiosimulator.elasticity" disposableProviderFactory="true"
-        ecorePackage="Elasticity.ecore#//scalable">
+        fileExtensions="elasticitycatalog" ecorePackage="Elasticity.ecore#//scalable">
       <genClasses ecoreClass="Elasticity.ecore#//scalable/ScalableArchitecture">
         <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference Elasticity.ecore#//scalable/ScalableArchitecture/groups"/>
       </genClasses>
@@ -80,7 +80,7 @@
         <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Elasticity.ecore#//scalable/RoleFilling/elementKind"/>
       </genClasses>
     </nestedGenPackages>
-    <nestedGenPackages prefix="Policies" basePackage="org.palladiosimulator.elasticity" disposableProviderFactory="true"
+    <nestedGenPackages prefix="Policies" basePackage="org.palladiosimulator.elasticity" disposableProviderFactory="true" fileExtensions=""
         ecorePackage="Elasticity.ecore#//policies">
       <genClasses ecoreClass="Elasticity.ecore#//policies/ElasticityPolicySet">
         <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference Elasticity.ecore#//policies/ElasticityPolicySet/policies"/>
@@ -120,7 +120,7 @@
         <genEnumLiterals ecoreEnumLiteral="Elasticity.ecore#//policies/CompositionKind/OR"/>
       </genEnums>
     </nestedGenPackages>
-    <nestedGenPackages prefix="Reactive" basePackage="org.palladiosimulator.elasticity" disposableProviderFactory="true"
+    <nestedGenPackages prefix="Reactive" basePackage="org.palladiosimulator.elasticity" disposableProviderFactory="true" fileExtensions=""
         ecorePackage="Elasticity.ecore#//reactive">
       <genClasses image="false" ecoreClass="Elasticity.ecore#//reactive/TriggerExpression"/>
       <genClasses ecoreClass="Elasticity.ecore#//reactive/ComparisonTrigger">
@@ -165,7 +165,7 @@
         <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Elasticity.ecore#//reactive/ExpectedTime/value"/>
       </genClasses>
     </nestedGenPackages>
-    <nestedGenPackages prefix="Observations" basePackage="org.palladiosimulator.elasticity" disposableProviderFactory="true"
+    <nestedGenPackages prefix="Observations" basePackage="org.palladiosimulator.elasticity" disposableProviderFactory="true" fileExtensions=""
         ecorePackage="Elasticity.ecore#//observations">
       <genEnums typeSafeEnumCompatible="false" ecoreEnum="Elasticity.ecore#//observations/MetricKind">
         <genEnumLiterals ecoreEnumLiteral="Elasticity.ecore#//observations/MetricKind/CPU_UTILIZATION"/>
@@ -200,7 +200,7 @@
         <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Elasticity.ecore#//observations/ObservationSpec/windowLength"/>
       </genClasses>
     </nestedGenPackages>
-    <nestedGenPackages prefix="Actions" basePackage="org.palladiosimulator.elasticity" disposableProviderFactory="true"
+    <nestedGenPackages prefix="Actions" basePackage="org.palladiosimulator.elasticity" disposableProviderFactory="true" fileExtensions=""
         ecorePackage="Elasticity.ecore#//actions">
       <genClasses image="false" ecoreClass="Elasticity.ecore#//actions/ActionSpec"/>
       <genClasses ecoreClass="Elasticity.ecore#//actions/StepAction">
@@ -219,7 +219,7 @@
         <genFeatures createChild="false" ecoreFeature="ecore:EAttribute Elasticity.ecore#//actions/DiscreteStepActionSpace/maxDelta"/>
       </genClasses>
     </nestedGenPackages>
-    <nestedGenPackages prefix="Learning" basePackage="org.palladiosimulator.elasticity" disposableProviderFactory="true"
+    <nestedGenPackages prefix="Learning" basePackage="org.palladiosimulator.elasticity" disposableProviderFactory="true" fileExtensions=""
         ecorePackage="Elasticity.ecore#//learning">
       <genClasses image="false" ecoreClass="Elasticity.ecore#//learning/RewardSpec"/>
       <genClasses ecoreClass="Elasticity.ecore#//learning/ResponseTimeTargetReward">
@@ -249,7 +249,7 @@
       <genClasses ecoreClass="Elasticity.ecore#//learning/FuzzySARSA"/>
       <genClasses ecoreClass="Elasticity.ecore#//learning/TabularQLearning"/>
     </nestedGenPackages>
-    <nestedGenPackages prefix="Constraints" basePackage="org.palladiosimulator.elasticity" disposableProviderFactory="true"
+    <nestedGenPackages prefix="Constraints" basePackage="org.palladiosimulator.elasticity" disposableProviderFactory="true" fileExtensions=""
         ecorePackage="Elasticity.ecore#//constraints">
       <genClasses image="false" ecoreClass="Elasticity.ecore#//constraints/AbstractConstraint"/>
       <genClasses image="false" ecoreClass="Elasticity.ecore#//constraints/PolicyConstraint"/>

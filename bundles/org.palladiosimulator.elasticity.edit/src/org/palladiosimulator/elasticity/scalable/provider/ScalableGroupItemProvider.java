@@ -24,6 +24,8 @@ import org.palladiosimulator.elasticity.core.provider.NamedEntityItemProvider;
 
 import org.palladiosimulator.elasticity.provider.ElasticityEditPlugin;
 
+import org.palladiosimulator.elasticity.provider.ArchitectPresentation;
+
 import org.palladiosimulator.elasticity.scalable.ScalableFactory;
 import org.palladiosimulator.elasticity.scalable.ScalableGroup;
 import org.palladiosimulator.elasticity.scalable.ScalablePackage;
@@ -112,24 +114,23 @@ public class ScalableGroupItemProvider extends NamedEntityItemProvider {
 	 * This returns ScalableGroup.gif.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
-	 * @generated
+	 * @generated NOT
 	 */
 	@Override
 	public Object getImage(Object object) {
-		return overlayImage(object, getResourceLocator().getImage("full/obj16/ScalableGroup"));
+		return overlayImage(object, getResourceLocator().getImage(
+				ArchitectPresentation.groupIcon((ScalableGroup) object)));
 	}
 
 	/**
 	 * This returns the label text for the adapted class.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
-	 * @generated
+	 * @generated NOT
 	 */
 	@Override
 	public String getText(Object object) {
-		String label = ((ScalableGroup) object).getId();
-		return label == null || label.length() == 0 ? getString("_UI_ScalableGroup_type")
-				: getString("_UI_ScalableGroup_type") + " " + label;
+		return ArchitectPresentation.groupText((ScalableGroup) object);
 	}
 
 	/**
@@ -137,7 +138,7 @@ public class ScalableGroupItemProvider extends NamedEntityItemProvider {
 	 * children and by creating a viewer notification, which it passes to {@link #fireNotifyChanged}.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
-	 * @generated
+	 * @generated NOT
 	 */
 	@Override
 	public void notifyChanged(Notification notification) {
@@ -148,6 +149,8 @@ public class ScalableGroupItemProvider extends NamedEntityItemProvider {
 			fireNotifyChanged(new ViewerNotification(notification, notification.getNotifier(), false, true));
 			return;
 		case ScalablePackage.SCALABLE_GROUP__PATTERN_APPLICATION:
+			fireNotifyChanged(new ViewerNotification(notification, notification.getNotifier(), true, true));
+			return;
 		case ScalablePackage.SCALABLE_GROUP__GROUP_CONSTRAINTS:
 			fireNotifyChanged(new ViewerNotification(notification, notification.getNotifier(), true, false));
 			return;

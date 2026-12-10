@@ -20,8 +20,9 @@ import org.palladiosimulator.elasticity.core.provider.NamedEntityItemProvider;
 
 import org.palladiosimulator.elasticity.provider.ElasticityEditPlugin;
 
+import org.palladiosimulator.elasticity.provider.ArchitectPresentation;
+
 import org.palladiosimulator.elasticity.scalable.ScalableArchitecture;
-import org.palladiosimulator.elasticity.scalable.ScalableFactory;
 import org.palladiosimulator.elasticity.scalable.ScalablePackage;
 
 /**
@@ -90,24 +91,22 @@ public class ScalableArchitectureItemProvider extends NamedEntityItemProvider {
 	 * This returns ScalableArchitecture.gif.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
-	 * @generated
+	 * @generated NOT
 	 */
 	@Override
 	public Object getImage(Object object) {
-		return overlayImage(object, getResourceLocator().getImage("full/obj16/ScalableArchitecture"));
+		return overlayImage(object, getResourceLocator().getImage(ArchitectPresentation.ICON_ARCHITECTURE));
 	}
 
 	/**
 	 * This returns the label text for the adapted class.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
-	 * @generated
+	 * @generated NOT
 	 */
 	@Override
 	public String getText(Object object) {
-		String label = ((ScalableArchitecture) object).getId();
-		return label == null || label.length() == 0 ? getString("_UI_ScalableArchitecture_type")
-				: getString("_UI_ScalableArchitecture_type") + " " + label;
+		return ArchitectPresentation.namedOr(((ScalableArchitecture) object).getEntityName(), "Architecture");
 	}
 
 	/**
@@ -134,14 +133,32 @@ public class ScalableArchitectureItemProvider extends NamedEntityItemProvider {
 	 * that can be created under this object.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
-	 * @generated
+	 * @generated NOT
 	 */
 	@Override
 	protected void collectNewChildDescriptors(Collection<Object> newChildDescriptors, Object object) {
 		super.collectNewChildDescriptors(newChildDescriptors, object);
 
 		newChildDescriptors.add(createChildParameter(ScalablePackage.Literals.SCALABLE_ARCHITECTURE__GROUPS,
-				ScalableFactory.eINSTANCE.createScalableGroup()));
+				ArchitectPresentation.assemblyReplicaGroup()));
+
+		newChildDescriptors.add(createChildParameter(ScalablePackage.Literals.SCALABLE_ARCHITECTURE__GROUPS,
+				ArchitectPresentation.infrastructurePoolGroup()));
+
+		newChildDescriptors.add(createChildParameter(ScalablePackage.Literals.SCALABLE_ARCHITECTURE__GROUPS,
+				ArchitectPresentation.competingConsumersGroup()));
+	}
+
+	/**
+	 * The three groups share one EClass, so the menu shows each pattern name.
+	 * <!-- begin-user-doc -->
+	 * <!-- end-user-doc -->
+	 * @generated NOT
+	 */
+	@Override
+	public String getCreateChildText(Object owner, Object feature, Object child, Collection<?> selection) {
+		String text = ArchitectPresentation.creationText(child);
+		return text.isEmpty() ? super.getCreateChildText(owner, feature, child, selection) : text;
 	}
 
 	/**

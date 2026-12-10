@@ -22,11 +22,12 @@ import org.eclipse.emf.edit.provider.ItemPropertyDescriptor;
 import org.eclipse.emf.edit.provider.ItemProviderAdapter;
 import org.eclipse.emf.edit.provider.ViewerNotification;
 
-import org.palladiosimulator.elasticity.observations.MetricKind;
 import org.palladiosimulator.elasticity.observations.ObservationSpec;
 import org.palladiosimulator.elasticity.observations.ObservationsPackage;
 
 import org.palladiosimulator.elasticity.provider.ElasticityEditPlugin;
+
+import org.palladiosimulator.elasticity.provider.ArchitectPresentation;
 
 /**
  * This is the item provider adapter for a {@link org.palladiosimulator.elasticity.observations.ObservationSpec} object.
@@ -167,25 +168,23 @@ public class ObservationSpecItemProvider extends ItemProviderAdapter implements 
 	 * This returns ObservationSpec.gif.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
-	 * @generated
+	 * @generated NOT
 	 */
 	@Override
 	public Object getImage(Object object) {
-		return overlayImage(object, getResourceLocator().getImage("full/obj16/ObservationSpec"));
+		return overlayImage(object, getResourceLocator().getImage(
+				ArchitectPresentation.observationIcon((ObservationSpec) object)));
 	}
 
 	/**
 	 * This returns the label text for the adapted class.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
-	 * @generated
+	 * @generated NOT
 	 */
 	@Override
 	public String getText(Object object) {
-		MetricKind labelValue = ((ObservationSpec) object).getMetric();
-		String label = labelValue == null ? null : labelValue.toString();
-		return label == null || label.length() == 0 ? getString("_UI_ObservationSpec_type")
-				: getString("_UI_ObservationSpec_type") + " " + label;
+		return ArchitectPresentation.observationText((ObservationSpec) object);
 	}
 
 	/**

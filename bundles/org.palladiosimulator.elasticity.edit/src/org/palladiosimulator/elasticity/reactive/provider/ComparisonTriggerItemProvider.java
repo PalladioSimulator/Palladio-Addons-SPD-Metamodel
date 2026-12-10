@@ -21,7 +21,8 @@ import org.palladiosimulator.elasticity.observations.ObservationsFactory;
 import org.palladiosimulator.elasticity.reactive.ComparisonTrigger;
 import org.palladiosimulator.elasticity.reactive.ReactiveFactory;
 import org.palladiosimulator.elasticity.reactive.ReactivePackage;
-import org.palladiosimulator.elasticity.reactive.RelationalOperator;
+
+import org.palladiosimulator.elasticity.provider.ArchitectPresentation;
 
 /**
  * This is the item provider adapter for a {@link org.palladiosimulator.elasticity.reactive.ComparisonTrigger} object.
@@ -107,25 +108,22 @@ public class ComparisonTriggerItemProvider extends TriggerExpressionItemProvider
 	 * This returns ComparisonTrigger.gif.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
-	 * @generated
+	 * @generated NOT
 	 */
 	@Override
 	public Object getImage(Object object) {
-		return overlayImage(object, getResourceLocator().getImage("full/obj16/ComparisonTrigger"));
+		return overlayImage(object, getResourceLocator().getImage(ArchitectPresentation.ICON_TRIGGER));
 	}
 
 	/**
 	 * This returns the label text for the adapted class.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
-	 * @generated
+	 * @generated NOT
 	 */
 	@Override
 	public String getText(Object object) {
-		RelationalOperator labelValue = ((ComparisonTrigger) object).getRelationalOperator();
-		String label = labelValue == null ? null : labelValue.toString();
-		return label == null || label.length() == 0 ? getString("_UI_ComparisonTrigger_type")
-				: getString("_UI_ComparisonTrigger_type") + " " + label;
+		return ArchitectPresentation.comparisonText((ComparisonTrigger) object);
 	}
 
 	/**

@@ -17,9 +17,10 @@ import org.eclipse.emf.edit.provider.ItemPropertyDescriptor;
 import org.eclipse.emf.edit.provider.ViewerNotification;
 
 import org.palladiosimulator.elasticity.policies.CompositeProcedure;
-import org.palladiosimulator.elasticity.policies.CompositionKind;
 import org.palladiosimulator.elasticity.policies.PoliciesFactory;
 import org.palladiosimulator.elasticity.policies.PoliciesPackage;
+
+import org.palladiosimulator.elasticity.provider.ArchitectPresentation;
 
 /**
  * This is the item provider adapter for a {@link org.palladiosimulator.elasticity.policies.CompositeProcedure} object.
@@ -104,25 +105,22 @@ public class CompositeProcedureItemProvider extends DecisionProcedureItemProvide
 	 * This returns CompositeProcedure.gif.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
-	 * @generated
+	 * @generated NOT
 	 */
 	@Override
 	public Object getImage(Object object) {
-		return overlayImage(object, getResourceLocator().getImage("full/obj16/CompositeProcedure"));
+		return overlayImage(object, getResourceLocator().getImage(ArchitectPresentation.ICON_COMPOSITE));
 	}
 
 	/**
 	 * This returns the label text for the adapted class.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
-	 * @generated
+	 * @generated NOT
 	 */
 	@Override
 	public String getText(Object object) {
-		CompositionKind labelValue = ((CompositeProcedure) object).getComposition();
-		String label = labelValue == null ? null : labelValue.toString();
-		return label == null || label.length() == 0 ? getString("_UI_CompositeProcedure_type")
-				: getString("_UI_CompositeProcedure_type") + " " + label;
+		return ArchitectPresentation.procedureKind((CompositeProcedure) object);
 	}
 
 	/**

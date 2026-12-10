@@ -22,6 +22,8 @@ import org.palladiosimulator.elasticity.core.provider.NamedEntityItemProvider;
 
 import org.palladiosimulator.elasticity.provider.ElasticityEditPlugin;
 
+import org.palladiosimulator.elasticity.provider.ArchitectPresentation;
+
 import org.palladiosimulator.elasticity.scalable.PatternDefinition;
 import org.palladiosimulator.elasticity.scalable.ScalableFactory;
 import org.palladiosimulator.elasticity.scalable.ScalablePackage;
@@ -143,11 +145,11 @@ public class PatternDefinitionItemProvider extends NamedEntityItemProvider {
 	 * This returns PatternDefinition.gif.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
-	 * @generated
+	 * @generated NOT
 	 */
 	@Override
 	public Object getImage(Object object) {
-		return overlayImage(object, getResourceLocator().getImage("full/obj16/PatternDefinition"));
+		return overlayImage(object, getResourceLocator().getImage(ArchitectPresentation.ICON_CATALOG));
 	}
 
 	/**

@@ -20,6 +20,8 @@ import org.palladiosimulator.elasticity.core.provider.NamedEntityItemProvider;
 
 import org.palladiosimulator.elasticity.provider.ElasticityEditPlugin;
 
+import org.palladiosimulator.elasticity.provider.ArchitectPresentation;
+
 import org.palladiosimulator.elasticity.scalable.RoleType;
 import org.palladiosimulator.elasticity.scalable.ScalablePackage;
 
@@ -110,11 +112,11 @@ public class RoleTypeItemProvider extends NamedEntityItemProvider {
 	 * This returns RoleType.gif.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
-	 * @generated
+	 * @generated NOT
 	 */
 	@Override
 	public Object getImage(Object object) {
-		return overlayImage(object, getResourceLocator().getImage("full/obj16/RoleType"));
+		return overlayImage(object, getResourceLocator().getImage(ArchitectPresentation.ICON_CATALOG));
 	}
 
 	/**

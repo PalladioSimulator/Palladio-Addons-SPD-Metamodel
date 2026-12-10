@@ -25,6 +25,8 @@ import org.palladiosimulator.elasticity.observations.ObservationsFactory;
 import org.palladiosimulator.elasticity.policies.LearningProcedure;
 import org.palladiosimulator.elasticity.policies.PoliciesPackage;
 
+import org.palladiosimulator.elasticity.provider.ArchitectPresentation;
+
 /**
  * This is the item provider adapter for a {@link org.palladiosimulator.elasticity.policies.LearningProcedure} object.
  * <!-- begin-user-doc -->
@@ -129,23 +131,22 @@ public class LearningProcedureItemProvider extends DecisionProcedureItemProvider
 	 * This returns LearningProcedure.gif.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
-	 * @generated
+	 * @generated NOT
 	 */
 	@Override
 	public Object getImage(Object object) {
-		return overlayImage(object, getResourceLocator().getImage("full/obj16/LearningProcedure"));
+		return overlayImage(object, getResourceLocator().getImage(ArchitectPresentation.ICON_LEARNING));
 	}
 
 	/**
 	 * This returns the label text for the adapted class.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
-	 * @generated
+	 * @generated NOT
 	 */
 	@Override
 	public String getText(Object object) {
-		LearningProcedure learningProcedure = (LearningProcedure) object;
-		return getString("_UI_LearningProcedure_type") + " " + learningProcedure.getInterval();
+		return ArchitectPresentation.procedureKind((LearningProcedure) object);
 	}
 
 	/**

@@ -29,6 +29,12 @@ import org.eclipse.emf.ecore.EObject;
 
 import org.eclipse.emf.ecore.xmi.XMLResource;
 
+import org.palladiosimulator.elasticity.ElasticityViewpoint;
+import org.palladiosimulator.elasticity.policies.ElasticityPolicySet;
+import org.palladiosimulator.elasticity.policies.PoliciesFactory;
+import org.palladiosimulator.elasticity.scalable.ScalableArchitecture;
+import org.palladiosimulator.elasticity.scalable.ScalableFactory;
+
 import org.eclipse.emf.edit.ui.provider.ExtendedImageRegistry;
 
 import org.eclipse.core.resources.IContainer;
@@ -205,11 +211,19 @@ public class ElasticityModelWizard extends Wizard implements INewWizard {
 	 * Create a new model.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
-	 * @generated
+	 * @generated NOT
 	 */
 	protected EObject createInitialModel() {
 		EClass eClass = (EClass) elasticityPackage.getEClassifier(initialObjectCreationPage.getInitialObjectName());
 		EObject rootObject = elasticityFactory.create(eClass);
+		if (rootObject instanceof ElasticityViewpoint viewpoint) {
+			ScalableArchitecture architecture = ScalableFactory.eINSTANCE.createScalableArchitecture();
+			architecture.setEntityName("Architecture");
+			viewpoint.setScalableArchitecture(architecture);
+			ElasticityPolicySet policies = PoliciesFactory.eINSTANCE.createElasticityPolicySet();
+			policies.setEntityName("Policies");
+			viewpoint.setPolicySet(policies);
+		}
 		return rootObject;
 	}
 

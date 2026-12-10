@@ -24,8 +24,9 @@ import org.eclipse.emf.edit.provider.ViewerNotification;
 
 import org.palladiosimulator.elasticity.provider.ElasticityEditPlugin;
 
+import org.palladiosimulator.elasticity.provider.ArchitectPresentation;
+
 import org.palladiosimulator.elasticity.scalable.RoleFilling;
-import org.palladiosimulator.elasticity.scalable.RoleType;
 import org.palladiosimulator.elasticity.scalable.ScalablePackage;
 
 /**
@@ -116,37 +117,23 @@ public class RoleFillingItemProvider extends ItemProviderAdapter implements IEdi
 	 * This returns RoleFilling.gif.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
-	 * @generated
+	 * @generated NOT
 	 */
 	@Override
 	public Object getImage(Object object) {
-		return overlayImage(object, getResourceLocator().getImage("full/obj16/RoleFilling"));
+		return overlayImage(object, getResourceLocator().getImage(ArchitectPresentation.ICON_ROLE));
 	}
 
 	/**
 	 * This returns the label text for the adapted class.
 	 * <!-- begin-user-doc -->
-	 * Prefer "roleName → elementRef" so fillings are distinguishable in the tree.
+	 * Role name and the part of the element reference after #.
 	 * <!-- end-user-doc -->
 	 * @generated NOT
 	 */
 	@Override
 	public String getText(Object object) {
-		RoleFilling filling = (RoleFilling) object;
-		RoleType role = filling.getRole();
-		String roleLabel = role != null && role.getName() != null && role.getName().length() != 0 ? role.getName()
-				: null;
-		String ref = filling.getElementRef();
-		if (roleLabel != null && ref != null && ref.length() != 0) {
-			return roleLabel + " → " + ref;
-		}
-		if (roleLabel != null) {
-			return getString("_UI_RoleFilling_type") + " " + roleLabel;
-		}
-		if (ref != null && ref.length() != 0) {
-			return getString("_UI_RoleFilling_type") + " " + ref;
-		}
-		return getString("_UI_RoleFilling_type");
+		return ArchitectPresentation.roleText((RoleFilling) object);
 	}
 
 	/**

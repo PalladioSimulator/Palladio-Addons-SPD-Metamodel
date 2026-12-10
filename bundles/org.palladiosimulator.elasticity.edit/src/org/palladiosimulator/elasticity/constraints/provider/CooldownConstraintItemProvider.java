@@ -17,6 +17,8 @@ import org.eclipse.emf.edit.provider.ViewerNotification;
 import org.palladiosimulator.elasticity.constraints.ConstraintsPackage;
 import org.palladiosimulator.elasticity.constraints.CooldownConstraint;
 
+import org.palladiosimulator.elasticity.provider.ArchitectPresentation;
+
 /**
  * This is the item provider adapter for a {@link org.palladiosimulator.elasticity.constraints.CooldownConstraint} object.
  * <!-- begin-user-doc -->
@@ -87,11 +89,11 @@ public class CooldownConstraintItemProvider extends PolicyConstraintItemProvider
 	 * This returns CooldownConstraint.gif.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
-	 * @generated
+	 * @generated NOT
 	 */
 	@Override
 	public Object getImage(Object object) {
-		return overlayImage(object, getResourceLocator().getImage("full/obj16/CooldownConstraint"));
+		return overlayImage(object, getResourceLocator().getImage(ArchitectPresentation.ICON_CONSTRAINT));
 	}
 
 	/**

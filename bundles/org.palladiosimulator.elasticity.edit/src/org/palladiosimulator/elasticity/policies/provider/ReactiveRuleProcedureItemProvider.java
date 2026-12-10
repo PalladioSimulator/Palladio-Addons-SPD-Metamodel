@@ -21,6 +21,8 @@ import org.palladiosimulator.elasticity.policies.ReactiveRuleProcedure;
 
 import org.palladiosimulator.elasticity.reactive.ReactiveFactory;
 
+import org.palladiosimulator.elasticity.provider.ArchitectPresentation;
+
 /**
  * This is the item provider adapter for a {@link org.palladiosimulator.elasticity.policies.ReactiveRuleProcedure} object.
  * <!-- begin-user-doc -->
@@ -88,22 +90,22 @@ public class ReactiveRuleProcedureItemProvider extends DecisionProcedureItemProv
 	 * This returns ReactiveRuleProcedure.gif.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
-	 * @generated
+	 * @generated NOT
 	 */
 	@Override
 	public Object getImage(Object object) {
-		return overlayImage(object, getResourceLocator().getImage("full/obj16/ReactiveRuleProcedure"));
+		return overlayImage(object, getResourceLocator().getImage(ArchitectPresentation.ICON_POLICY));
 	}
 
 	/**
 	 * This returns the label text for the adapted class.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
-	 * @generated
+	 * @generated NOT
 	 */
 	@Override
 	public String getText(Object object) {
-		return getString("_UI_ReactiveRuleProcedure_type");
+		return ArchitectPresentation.procedureKind((ReactiveRuleProcedure) object);
 	}
 
 	/**

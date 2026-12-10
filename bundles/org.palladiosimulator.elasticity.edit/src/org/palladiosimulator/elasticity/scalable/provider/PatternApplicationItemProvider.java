@@ -25,6 +25,8 @@ import org.eclipse.emf.edit.provider.ViewerNotification;
 
 import org.palladiosimulator.elasticity.provider.ElasticityEditPlugin;
 
+import org.palladiosimulator.elasticity.provider.ArchitectPresentation;
+
 import org.palladiosimulator.elasticity.scalable.PatternApplication;
 import org.palladiosimulator.elasticity.scalable.ScalableFactory;
 import org.palladiosimulator.elasticity.scalable.ScalablePackage;
@@ -112,22 +114,23 @@ public class PatternApplicationItemProvider extends ItemProviderAdapter implemen
 	 * This returns PatternApplication.gif.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
-	 * @generated
+	 * @generated NOT
 	 */
 	@Override
 	public Object getImage(Object object) {
-		return overlayImage(object, getResourceLocator().getImage("full/obj16/PatternApplication"));
+		return overlayImage(object, getResourceLocator().getImage(
+				ArchitectPresentation.applicationIcon((PatternApplication) object)));
 	}
 
 	/**
 	 * This returns the label text for the adapted class.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
-	 * @generated
+	 * @generated NOT
 	 */
 	@Override
 	public String getText(Object object) {
-		return getString("_UI_PatternApplication_type");
+		return ArchitectPresentation.patternText((PatternApplication) object);
 	}
 
 	/**
@@ -135,13 +138,20 @@ public class PatternApplicationItemProvider extends ItemProviderAdapter implemen
 	 * children and by creating a viewer notification, which it passes to {@link #fireNotifyChanged}.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
-	 * @generated
+	 * @generated NOT
 	 */
 	@Override
 	public void notifyChanged(Notification notification) {
 		updateChildren(notification);
 
 		switch (notification.getFeatureID(PatternApplication.class)) {
+		case ScalablePackage.PATTERN_APPLICATION__DEFINITION:
+			fireNotifyChanged(new ViewerNotification(notification, notification.getNotifier(), false, true));
+			if (notification.getNotifier() instanceof PatternApplication application
+					&& application.eContainer() != null) {
+				fireNotifyChanged(new ViewerNotification(notification, application.eContainer(), false, true));
+			}
+			return;
 		case ScalablePackage.PATTERN_APPLICATION__ROLE_FILLINGS:
 			fireNotifyChanged(new ViewerNotification(notification, notification.getNotifier(), true, false));
 			return;

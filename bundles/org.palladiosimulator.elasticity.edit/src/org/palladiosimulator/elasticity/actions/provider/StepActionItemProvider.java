@@ -17,6 +17,8 @@ import org.eclipse.emf.edit.provider.ViewerNotification;
 import org.palladiosimulator.elasticity.actions.ActionsPackage;
 import org.palladiosimulator.elasticity.actions.StepAction;
 
+import org.palladiosimulator.elasticity.provider.ArchitectPresentation;
+
 /**
  * This is the item provider adapter for a {@link org.palladiosimulator.elasticity.actions.StepAction} object.
  * <!-- begin-user-doc -->
@@ -70,23 +72,24 @@ public class StepActionItemProvider extends ActionSpecItemProvider {
 	 * This returns StepAction.gif.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
-	 * @generated
+	 * @generated NOT
 	 */
 	@Override
 	public Object getImage(Object object) {
-		return overlayImage(object, getResourceLocator().getImage("full/obj16/StepAction"));
+		StepAction action = (StepAction) object;
+		String icon = action.getStepValue() < 0 ? ArchitectPresentation.ICON_DOWN : ArchitectPresentation.ICON_UP;
+		return overlayImage(object, getResourceLocator().getImage(icon));
 	}
 
 	/**
 	 * This returns the label text for the adapted class.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
-	 * @generated
+	 * @generated NOT
 	 */
 	@Override
 	public String getText(Object object) {
-		StepAction stepAction = (StepAction) object;
-		return getString("_UI_StepAction_type") + " " + stepAction.getStepValue();
+		return ArchitectPresentation.stepText((StepAction) object);
 	}
 
 	/**

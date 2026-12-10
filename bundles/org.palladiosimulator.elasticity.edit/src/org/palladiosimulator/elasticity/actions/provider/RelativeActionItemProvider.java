@@ -17,6 +17,8 @@ import org.eclipse.emf.edit.provider.ViewerNotification;
 import org.palladiosimulator.elasticity.actions.ActionsPackage;
 import org.palladiosimulator.elasticity.actions.RelativeAction;
 
+import org.palladiosimulator.elasticity.provider.ArchitectPresentation;
+
 /**
  * This is the item provider adapter for a {@link org.palladiosimulator.elasticity.actions.RelativeAction} object.
  * <!-- begin-user-doc -->
@@ -87,23 +89,25 @@ public class RelativeActionItemProvider extends ActionSpecItemProvider {
 	 * This returns RelativeAction.gif.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
-	 * @generated
+	 * @generated NOT
 	 */
 	@Override
 	public Object getImage(Object object) {
-		return overlayImage(object, getResourceLocator().getImage("full/obj16/RelativeAction"));
+		RelativeAction action = (RelativeAction) object;
+		String icon = action.getPercentageGrowthValue() < 0 ? ArchitectPresentation.ICON_DOWN
+				: ArchitectPresentation.ICON_UP;
+		return overlayImage(object, getResourceLocator().getImage(icon));
 	}
 
 	/**
 	 * This returns the label text for the adapted class.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
-	 * @generated
+	 * @generated NOT
 	 */
 	@Override
 	public String getText(Object object) {
-		RelativeAction relativeAction = (RelativeAction) object;
-		return getString("_UI_RelativeAction_type") + " " + relativeAction.getPercentageGrowthValue();
+		return ArchitectPresentation.relativeText((RelativeAction) object);
 	}
 
 	/**

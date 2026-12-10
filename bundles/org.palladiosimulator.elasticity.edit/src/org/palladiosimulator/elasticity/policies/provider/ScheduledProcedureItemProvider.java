@@ -21,6 +21,8 @@ import org.palladiosimulator.elasticity.actions.ActionsFactory;
 import org.palladiosimulator.elasticity.policies.PoliciesPackage;
 import org.palladiosimulator.elasticity.policies.ScheduledProcedure;
 
+import org.palladiosimulator.elasticity.provider.ArchitectPresentation;
+
 /**
  * This is the item provider adapter for a {@link org.palladiosimulator.elasticity.policies.ScheduledProcedure} object.
  * <!-- begin-user-doc -->
@@ -121,23 +123,22 @@ public class ScheduledProcedureItemProvider extends DecisionProcedureItemProvide
 	 * This returns ScheduledProcedure.gif.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
-	 * @generated
+	 * @generated NOT
 	 */
 	@Override
 	public Object getImage(Object object) {
-		return overlayImage(object, getResourceLocator().getImage("full/obj16/ScheduledProcedure"));
+		return overlayImage(object, getResourceLocator().getImage(ArchitectPresentation.ICON_SCHEDULE));
 	}
 
 	/**
 	 * This returns the label text for the adapted class.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
-	 * @generated
+	 * @generated NOT
 	 */
 	@Override
 	public String getText(Object object) {
-		ScheduledProcedure scheduledProcedure = (ScheduledProcedure) object;
-		return getString("_UI_ScheduledProcedure_type") + " " + scheduledProcedure.getInterval();
+		return ArchitectPresentation.procedureKind((ScheduledProcedure) object);
 	}
 
 	/**

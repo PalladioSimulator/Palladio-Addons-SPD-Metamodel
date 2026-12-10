@@ -11,6 +11,8 @@ import org.eclipse.emf.common.notify.Notification;
 
 import org.eclipse.emf.edit.provider.IItemPropertyDescriptor;
 
+import org.palladiosimulator.elasticity.provider.ArchitectPresentation;
+
 /**
  * This is the item provider adapter for a {@link org.palladiosimulator.elasticity.learning.TabularQLearning} object.
  * <!-- begin-user-doc -->
@@ -47,11 +49,11 @@ public class TabularQLearningItemProvider extends LearningAlgorithmItemProvider 
 	 * This returns TabularQLearning.gif.
 	 * <!-- begin-user-doc -->
 	 * <!-- end-user-doc -->
-	 * @generated
+	 * @generated NOT
 	 */
 	@Override
 	public Object getImage(Object object) {
-		return overlayImage(object, getResourceLocator().getImage("full/obj16/TabularQLearning"));
+		return overlayImage(object, getResourceLocator().getImage(ArchitectPresentation.ICON_LEARNING));
 	}
 
 	/**
