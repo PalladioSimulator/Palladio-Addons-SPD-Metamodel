@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<repository:Repository xmi:version="2.0"
+    xmlns:xmi="http://www.omg.org/XMI"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xmlns:repository="http://palladiosimulator.org/PalladioComponentModel/Repository/5.2"
+    id="_repo" entityName="WorkerRepository">
+  <components__Repository xsi:type="repository:BasicComponent" id="_comp_broker" entityName="Broker"/>
+  <components__Repository xsi:type="repository:BasicComponent" id="_comp_worker" entityName="Worker">
+    <passiveResource_BasicComponent id="_queue" entityName="JobQueue"
+        capacity_PassiveResource.specification="1"/>
+  </components__Repository>
+</repository:Repository>

@@ -5,7 +5,7 @@
    </feature>
    <category-def name="org.palladiosimulator.addons.category" label="Palladio Bench Addons">
       <description>
-         Palladio Bench Addons
+         Elasticity 2.0 metamodel. SPD 1.0 is not installed; its Ecore stays in the source tree as the migration reader.
       </description>
    </category-def>
 </site>

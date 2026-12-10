@@ -2,8 +2,8 @@
 
 This repository hosts:
 
-1. **SPD 1.0** — Scaling Policy Definition (stable / legacy simulation path)  
-2. **Elasticity 2.0** — successor design (additive on branch `feature/elasticity-metamodel-v2`)
+1. **Elasticity 2.0** — the language this branch ships and enacts  
+2. **SPD 1.0 Ecore** — kept only so `migrate_spd_to_elasticity.py` can read old models. Editors, measuring points, the semantic model, and the QVTO transformations are not in the feature or the reactor.
 
 ---
 
@@ -87,7 +87,7 @@ graph
     D --> C
 ```
 
-SPD remains the metamodel used by existing Slingshot / SimOxide paths. Target kinds are subclasses (`ElasticInfrastructure`, `ServiceGroup`, `CompetingConsumersGroup`); every `ScalingPolicy` requires trigger + adjustment.
+SPD 1.0 is a migration input. Target kinds are subclasses (`ElasticInfrastructure`, `ServiceGroup`, `CompetingConsumersGroup`); every `ScalingPolicy` requires trigger + adjustment. Slingshot still calls the old QVTO until its adjustment behavior calls `DefaultElasticityEnactment` for an `ElasticityViewpoint`.
 
 ---
 
@@ -96,35 +96,26 @@ SPD remains the metamodel used by existing Slingshot / SimOxide paths. Target ki
 | Artifact | SPD 1.0 | Elasticity 2.0 |
 |----------|---------|----------------|
 | `.ecore` | yes | yes (`model/Elasticity.ecore`) |
-| GenModel / Java API | yes (edit/editor/tests bundles) | yes (`model` + `elasticity.edit` + `elasticity.editor`; plain EObject, no CDO; no tests yet) |
-| Eclipse editors | yes | yes (generated tree editors; no feature/updatesite entry yet) |
-| QVTo / semantic transformations | `spd.semantic*` | not retargeted |
-| Instance validation | EMF + tests | Python `migration/validate_elasticity.py` |
+| GenModel / Java API | Ecore bundle only, kept as the migration reader | yes (`model` + `elasticity.edit` + `elasticity.editor`; plain EObject, no CDO) |
+| Eclipse editors | not in the reactor or the feature | yes, installed by `org.palladiosimulator.spd.feature` (label: Elasticity Metamodel) |
+| QVTo / semantic transformations | source remains on disk; not built or installed | `enactment/enact.py`, called from `DefaultElasticityEnactment` |
+| Instance validation | EMF + tests, not in the reactor | Python `migration/validate_elasticity.py` |
 
-Elasticity on this branch is **abstract syntax + EMF model/edit/editor + examples + docs + migrator**. No Elasticity feature on the updatesite yet, no SimOxide handler registry.
+The update site installs Elasticity 2.0. The feature id is unchanged so existing update-site coordinates keep resolving.
 
 ---
 
-## What to do with the SPD bundles
+## What remains of SPD
 
-**Keep them.** Elasticity is additive; do not delete or rename SPD plugins until a cutover is agreed.
+The SPD Ecore bundle stays in the reactor so `migrate_spd_to_elasticity.py` can read old files. It is not installed. Editors, measuring points, the semantic model, and the QVTO transformations are out of `bundles/pom.xml` and out of the feature. Their source trees are still in the repository.
 
-| Bundle family | Role during coexistence |
-|---------------|-------------------------|
-| `org.palladiosimulator.spd` (+ edit/editor/tests) | Production SPD API & editors |
-| `org.palladiosimulator.spd.semantic*` | Runtime / QVTo enactment for SPD |
-| `org.palladiosimulator.spd.measuringpoint*` | Measuring points for SPD stimuli |
-| `org.palladiosimulator.elasticity` (+ edit/editor) | Elasticity 2.0 Ecore + generated model/edit/editor (this branch) |
+| Bundle family | Role |
+|---------------|------|
+| `org.palladiosimulator.spd` | Legacy reader for the forward transformation |
+| `org.palladiosimulator.spd.edit`, `.editor`, `.semantic*`, `.measuringpoint*` | Not built, not installed |
+| `org.palladiosimulator.elasticity` (+ edit/editor) | The language, the editors, and the enactment entry point |
 
-Suggested phases:
-
-1. **Coexistence** — ship Elasticity beside SPD; migrate examples with the Python migrator; review via docs explorers.  
-2. **Feature/updatesite** — add Elasticity feature including model/edit/editor.  
-3. **Semantics** — `PatternHandler` registry keyed by `patternId`; retarget QVTo/SimOxide off SPD EClasses onto catalog roles + sidecars.  
-4. **Tooling** — measuring points from `ObservationSpec`; richer editors / web palette.  
-5. **Deprecate SPD** — read-only import via migrator; then freeze or archive SPD plugins.
-
-Until step 3, **simulation still runs on SPD**. Elasticity models are design/validation artifacts.
+Enactment in this repository is a batch proof: pass PCM views, an elasticity viewpoint, and an integer delta. Triggers, cooldowns, and learning stay in Slingshot. Slingshot's adjustment behavior still calls the old QVTO until it calls `DefaultElasticityEnactment` for an `ElasticityViewpoint`.
 
 ---
 
@@ -134,7 +125,8 @@ Until step 3, **simulation still runs on SPD**. Elasticity models are design/val
 
 ```bash
 cd bundles/org.palladiosimulator.elasticity
-python3 migration/migrate_spd_to_elasticity.py path/to/model.spd path/to/model.elasticity
+python3 migration/migrate_spd_to_elasticity.py path/to/model.spd path/to/model.elasticity \
+  --system path/to/system --resource-environment path/to/resourceenvironment --repository path/to/repository
 python3 migration/validate_elasticity.py path/to/model.elasticity
 ```
 
@@ -147,8 +139,8 @@ SPD target → catalog definition + `RoleFilling` for `unit` (and optional LB/qu
 |-------|--------|
 | **Metamodel clients** (Java `instanceof ElasticInfrastructure`, …) | Switch on `PatternDefinition.patternId` / roles via Elasticity Java API, or keep an SPD façade |
 | **QVTo / SimOxide** | Replace per-EClass binding switches with `PatternHandler` + sidecar contracts |
-| **Measuring points** | Regenerate from `ObservationSpec` × `ScalableGroup` (SPD measuringpoint bundles stay until then) |
-| **Features / updatesite** | Add Elasticity feature (model/edit/editor exist); keep SPD feature for compatibility tags |
+| **Measuring points** | Regenerate from `ObservationSpec` × `ScalableGroup`. The SPD measuring-point bundles are not installed. |
+| **Features / updatesite** | `org.palladiosimulator.spd.feature` installs the Elasticity plugins. The SPD Ecore stays out of the feature. |
 | **Tests** | Port SPD instance tests through migrator; add Elasticity validator CI |
 
 There is **no** bulk rewrite of `org.palladiosimulator.spd*` on this branch — by design.

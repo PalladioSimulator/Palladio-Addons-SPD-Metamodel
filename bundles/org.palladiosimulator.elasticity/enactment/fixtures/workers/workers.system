@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<system:System xmi:version="2.0"
+    xmlns:xmi="http://www.omg.org/XMI"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xmlns:system="http://palladiosimulator.org/PalladioComponentModel/System/5.2"
+    xmlns:composition="http://palladiosimulator.org/PalladioComponentModel/Core/Composition/5.2"
+    id="_sys" entityName="WorkerSystem">
+  <assemblyContexts__ComposedStructure id="_asm_broker" entityName="Broker"
+      encapsulatedComponent__AssemblyContext="workers.repository#_comp_broker"/>
+  <assemblyContexts__ComposedStructure id="_asm_worker" entityName="Worker"
+      encapsulatedComponent__AssemblyContext="workers.repository#_comp_worker"/>
+  <connectors__ComposedStructure xsi:type="composition:AssemblyConnector"
+      id="_conn_work" entityName="Broker_to_Worker"
+      requiringAssemblyContext_AssemblyConnector="_asm_broker"
+      providingAssemblyContext_AssemblyConnector="_asm_worker"
+      requiredRole_AssemblyConnector="workers.repository#_req_broker"
+      providedRole_AssemblyConnector="workers.repository#_prov_worker"/>
+</system:System>

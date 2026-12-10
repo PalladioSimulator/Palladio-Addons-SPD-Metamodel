@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<resourceenvironment:ResourceEnvironment xmlns:resourceenvironment="http://palladiosimulator.org/PalladioComponentModel/ResourceEnvironment/5.2" id="_env" entityName="Env">
+  <resourceContainer_ResourceEnvironment id="_rc" entityName="Host"/>
+  <linkingResources__ResourceEnvironment id="_link" entityName="LAN" connectedResourceContainers_LinkingResource="_rc"/>
+</resourceenvironment:ResourceEnvironment>

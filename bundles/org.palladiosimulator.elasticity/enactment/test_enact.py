@@ -14,21 +14,21 @@ FIXTURE = ROOT / "fixtures" / "payment"
 ENACT = ROOT / "enact.py"
 
 
-def run(delta, per_host=None, policy="_pol_pay", src=FIXTURE):
+def run(delta, per_host=None, policy="_pol_pay", src=FIXTURE, stem="payment"):
     out = Path(tempfile.mkdtemp())
     cmd = [
         sys.executable,
         str(ENACT),
         "--system",
-        str(src / "payment.system"),
+        str(src / f"{stem}.system"),
         "--allocation",
-        str(src / "payment.allocation"),
+        str(src / f"{stem}.allocation"),
         "--resource-environment",
-        str(src / "payment.resourceenvironment"),
+        str(src / f"{stem}.resourceenvironment"),
         "--viewpoint",
-        str(src / "payment.elasticity"),
+        str(src / f"{stem}.elasticity"),
         "--repository",
-        str(src / "payment.repository"),
+        str(src / f"{stem}.repository"),
         "--policy",
         policy,
         "--delta",
@@ -117,10 +117,127 @@ class EnactmentTests(unittest.TestCase):
         self.assertFalse(report["applied"])
         self.assertIn("minimum", report["reason"])
 
-    def test_infrastructure_policy_is_refused(self):
-        code, report, _out = run(1, policy="_pol_app")
+    def test_infrastructure_scale_out_clones_the_image(self):
+        code, report, out = run(1, policy="_pol_app")
+        self.assertEqual(code, 0, report)
+        self.assertEqual(report["rule"], "infra-scale-out")
+        self.assertIn("_rc_app_i1", ids(out / "payment.resourceenvironment", "resourceContainer_ResourceEnvironment"))
+        assemblies = ids(out / "payment.system", "assemblyContexts__ComposedStructure")
+        self.assertIn("_asm_lb", assemblies)
+        self.assertIn("_asm_pay", assemblies)
+        self.assertIn("_asm_lb_i1", assemblies)
+        self.assertIn("_asm_pay_i1", assemblies)
+        self.assertIn("_conn_pay_i1", assemblies and ids(out / "payment.system", "connectors__ComposedStructure"))
+        link = next(
+            el
+            for el in ET.parse(out / "payment.resourceenvironment").getroot()
+            if el.tag == "linkingResources__ResourceEnvironment"
+        )
+        self.assertIn("_rc_app_i1", link.get("connectedResourceContainers_LinkingResource"))
+
+    def test_infrastructure_scale_in_removes_only_the_image(self):
+        _, _, grown = run(1, policy="_pol_app")
+        code, report, out = run(-1, policy="_pol_app", src=grown)
+        self.assertEqual(code, 0, report)
+        self.assertEqual(report["rule"], "infra-scale-in")
+        self.assertEqual(ids(out / "payment.system", "assemblyContexts__ComposedStructure"), ["_asm_lb", "_asm_pay"])
+        self.assertEqual(
+            ids(out / "payment.resourceenvironment", "resourceContainer_ResourceEnvironment"),
+            ["_rc_app"],
+        )
+
+    def test_infrastructure_scale_in_of_the_unit_is_refused(self):
+        code, report, _out = run(-1, policy="_pol_app")
         self.assertEqual(code, 2)
-        self.assertIn("not in the first semantic", report["reason"])
+        self.assertIn("unit container", report["reason"])
+
+    def test_cardinality_that_contradicts_the_pattern_is_refused(self):
+        src = Path(tempfile.mkdtemp())
+        for item in FIXTURE.iterdir():
+            (src / item.name).write_bytes(item.read_bytes())
+        viewpoint = (src / "payment.elasticity").read_text(encoding="utf-8")
+        viewpoint = viewpoint.replace(
+            'id="_tg_pay" entityName="PaymentService" cardinalitySemantics="HOMOGENEOUS_REPLICA"',
+            'id="_tg_pay" entityName="PaymentService" cardinalitySemantics="INFRASTRUCTURE_POOL"',
+        )
+        (src / "payment.elasticity").write_text(viewpoint, encoding="utf-8")
+        code, report, _out = run(1, src=src)
+        self.assertEqual(code, 2)
+        self.assertIn("does not match", report["reason"])
+
+    def test_consumer_scale_out_adds_a_worker_and_not_the_queue(self):
+        workers = ROOT / "fixtures" / "workers"
+        before = (workers / "workers.repository").read_bytes()
+        code, report, out = run(1, policy="_pol_work", src=workers, stem="workers")
+        self.assertEqual(code, 0, report)
+        self.assertEqual(report["rule"], "consumer-without-room")
+        assemblies = ids(out / "workers.system", "assemblyContexts__ComposedStructure")
+        self.assertIn("_asm_broker", assemblies)
+        self.assertIn("_asm_worker", assemblies)
+        self.assertIn("_asm_worker_r1", assemblies)
+        self.assertNotIn("_queue", assemblies)
+        self.assertEqual((out / "workers.repository").read_bytes(), before)
+
+    def test_consumer_with_room_stays_on_the_host(self):
+        workers = ROOT / "fixtures" / "workers"
+        code, report, out = run(1, per_host=2, policy="_pol_work", src=workers, stem="workers")
+        self.assertEqual(code, 0, report)
+        self.assertEqual(report["rule"], "consumer-with-room")
+        self.assertEqual(
+            ids(out / "workers.resourceenvironment", "resourceContainer_ResourceEnvironment"),
+            ["_rc_host"],
+        )
+
+    def test_java_bridge_matches_python_ids(self):
+        classes = Path(tempfile.mkdtemp())
+        src = ROOT.parent / "src" / "org" / "palladiosimulator" / "elasticity" / "enactment"
+        compiled = subprocess.run(
+            [
+                "javac",
+                "-d",
+                str(classes),
+                str(src / "EnactmentReport.java"),
+                str(src / "EnactmentBridge.java"),
+            ],
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(compiled.returncode, 0, compiled.stderr)
+        cases = [
+            (1, "_pol_pay", FIXTURE, "payment"),
+            (1, "_pol_app", FIXTURE, "payment"),
+            (-1, "_pol_pay", FIXTURE, "payment"),
+            (1, "_pol_work", ROOT / "fixtures" / "workers", "workers"),
+        ]
+        for delta, policy, folder, stem in cases:
+            _code, report, _out = run(delta, policy=policy, src=folder, stem=stem)
+            completed = subprocess.run(
+                [
+                    "java",
+                    "-cp",
+                    str(classes),
+                    "org.palladiosimulator.elasticity.enactment.EnactmentBridge",
+                    sys.executable,
+                    str(ENACT),
+                    str(folder / f"{stem}.system"),
+                    str(folder / f"{stem}.allocation"),
+                    str(folder / f"{stem}.resourceenvironment"),
+                    str(folder / f"{stem}.elasticity"),
+                    policy,
+                    str(delta),
+                    str(Path(tempfile.mkdtemp())),
+                ],
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(completed.returncode, 0, completed.stderr + completed.stdout)
+            applied, rule, created, removed = completed.stdout.splitlines()
+            self.assertEqual(applied, str(report["applied"]).lower(), policy)
+            self.assertEqual(rule, report["rule"], policy)
+            self.assertEqual([item for item in created.split(",") if item], report["createdIds"], policy)
+            self.assertEqual([item for item in removed.split(",") if item], report["removedIds"], policy)
 
 
 if __name__ == "__main__":

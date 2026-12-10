@@ -3,9 +3,9 @@ package org.palladiosimulator.elasticity.enactment;
 import java.util.List;
 
 /**
- * Result of one enact call. {@code rule} is one of {@code replica-with-room},
- * {@code replica-without-room}, {@code replica-scale-in}, {@code replica-mixed},
- * or {@code refused}. The id lists are the Palladio entity ids a live interpreter
+ * Result of one enact call. {@code rule} names the family that fired
+ * ({@code replica-}, {@code infra-}, or {@code consumer-}, or {@code refused}).
+ * The id lists are the Palladio entity ids a live interpreter
  * creates or deletes. Elements that appear in neither list keep their identity.
  */
 public final class EnactmentReport {

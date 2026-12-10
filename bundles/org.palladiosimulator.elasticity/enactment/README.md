@@ -33,7 +33,7 @@ Exit `0` means at least one unit step was applied. Exit `2` means nothing change
 }
 ```
 
-`rule` is `replica-with-room`, `replica-without-room`, `replica-scale-in`, `replica-mixed`, or `refused`.
+`rule` is `replica-with-room`, `replica-without-room`, `replica-scale-in`, `replica-mixed`, `infra-scale-out`, `infra-scale-in`, `infra-mixed`, `consumer-with-room`, `consumer-without-room`, `consumer-scale-in`, `consumer-mixed`, or `refused`.
 
 ## What the views must satisfy
 
@@ -54,4 +54,6 @@ Any other cardinality is `refused` with a reason. The output directory then hold
 
 The call site is the one that today invokes `MainTransformation`. An SPD model keeps that call. An elasticity model calls `ElasticityEnactment.enact` with the live EMF resources and an `EnactmentRequest` carrying the policy id, the delta, and the initial assemblies-per-host.
 
-The first integration may export the three views, run this tool, and load `out/` as the model to simulate. That is enough for a batch run. A live run applies `createdIds` and `removedIds` to the same resource instead of reloading, so elements the rule did not mention keep their identities. The Java type in this bundle is that operation. The method body lives in Slingshot and is checked against `enactment/test_enact.py`.
+The first integration may export the three views, run this tool, and load `out/` as the model to simulate. That is enough for a batch run. A live run applies `createdIds` and `removedIds` to the same resource instead of reloading, so elements the rule did not mention keep their identities. `DefaultElasticityEnactment` is that operation. It saves the three Palladio resources and the viewpoint, runs `enact.py`, and loads the result back into the same resources. Created and removed ids are the report from `enact.py`. A refusal does not reload, so the resources stay as they were. An applied step reloads the resource contents; EObject identity of untouched elements is not preserved across that reload.
+
+Slingshot's `SpdAdjustmentBehavior` keeps the QVTO call for a legacy SPD model. When the policy model is an `ElasticityViewpoint`, it calls `DefaultElasticityEnactment.enact` instead of `MainTransformation`. Monitors for `MetricKind` stay in Slingshot.

@@ -22,15 +22,19 @@ SPD ancestor: `CompetingConsumersGroup`
 
 ## Enactment
 
+Normative behavior is `enactment/enact.py`, locked by `enactment/test_enact.py`. Dispatch key is `patternId`, and `cardinalitySemantics` must be `CONSUMER_POOL`. The queue is not cloned.
+
 ```text
-scaleOut(Δ):
-  for i in 1..Δ:
-    w' := clone(unit)
-    if broker bound: register w' with broker
-    // queue / usageScenario typically shared — not cloned
+scaleOut(Δ), one unit step at a time, while size max allows:
+  same room rule as a replica, with the broker in the load-balancer role
+  rule = consumer-with-room when a host still has room, otherwise consumer-without-room
+  clone the worker assembly (_rN) and, when broker is filled, the connector from the broker to the worker
+  do not clone the queue or the usage scenario
 
 scaleIn(Δ):
-  deregister from broker; remove Δ workers
+  rule = consumer-scale-in
+  remove the newest worker, its broker connector, and its allocation
+  remove a container only when it would otherwise be empty, and it is not the unit container
 ```
 
 Handler id: `elasticity.pcm.competingConsumer`.

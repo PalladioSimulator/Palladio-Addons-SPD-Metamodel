@@ -4,7 +4,8 @@
 
 ```bash
 cd bundles/org.palladiosimulator.elasticity
-python3 migration/migrate_spd_to_elasticity.py path/to/model.spd path/to/model.elasticity
+python3 migration/migrate_spd_to_elasticity.py path/to/model.spd path/to/model.elasticity \
+  --system path/to/system --resource-environment path/to/resourceenvironment --repository path/to/repository
 python3 migration/validate_elasticity.py path/to/model.elasticity
 ```
 
@@ -32,7 +33,10 @@ python3 migration/validate_elasticity.py /tmp/InfrastructureSPD.migrated.elastic
 | `scalingTrigger` + `adjustmentType` | `decision.trigger` + `decision.effect` |
 | `SimpleFireOnValue` | `ComparisonTrigger` |
 | `SimpleFireOnTrend` | `TrendTrigger` |
-| `CPUUtilization` etc. | `ObservationSpec.metric` enum |
+| `CPUUtilization` etc. | `ObservationSpec.metric` enum; an unknown stimulus becomes `MetricKind.CUSTOM` plus the SPD class name |
+| `ComposedTrigger` | `ComposedTrigger` with `AND` / `OR` / `XOR`, recursively |
+| `GreaterThanOrEqualTo` / `LessThanOrEqualTo` / `EqualTo` | `GreaterEqual` / `LessEqual` / `Equal` |
+| PCM system, resource environment, repository (optional) | `loadBalancer` or `broker`, `environment`, `linkingResource`, `queue` |
 | `StepAdjustment` | `StepAction` |
 | `RelativeAdjustment` | `RelativeAction` |
 | `AbsoluteAdjustment` | `AbsoluteAction` |
@@ -45,17 +49,15 @@ python3 migration/validate_elasticity.py /tmp/InfrastructureSPD.migrated.elastic
 |----------|--------|
 | `semantic.ecore` configurations | Rebuild from groups + hints; keep live `elements` at runtime |
 | Measuring points | Regenerate from `ObservationSpec` × `ScalableGroup` |
-| ComposedTrigger trees | Partial — complex trees may need hand fix |
-| Model-based / RL policies (Elasticity-Metamodel fork) | Hand-map to `LearningProcedure` (see FuzzyQLearning example) |
-| GenModel / Java API clients | Regenerate against new packages; keep SPD plugins until cutover |
+| Model-based / RL policies (Elasticity-Metamodel fork) | Hand-map to `LearningProcedure` (see FuzzyQLearning example). SPD policies become `ReactiveRuleProcedure` only. |
+| GenModel / Java API clients | Use the Elasticity Java API. The SPD Ecore bundle remains the reader; its editors are not installed. |
 
-## Suggested migration phases
+## Where this branch is
 
-1. **Coexistence** — ship Elasticity bundle beside SPD; migrator for examples.
-2. **Semantics** — retarget QVTo to bindings + cardinality (dispatch table).
-3. **Simulator** — Slingshot interprets `DecisionProcedure` subtypes.
-4. **Tooling** — editors / web palette: Reactive vs Learning.
-5. **Deprecate SPD** — read-only import path via migrator.
+1. The feature installs Elasticity model, edit, and editor. SPD editors, measuring points, and QVTO are not in the reactor.
+2. The migrator reads SPD, including composed triggers, and fills optional PCM roles when those files are passed.
+3. `enact.py` rewrites system, allocation, and resource environment for the three catalog patterns. `DefaultElasticityEnactment` is the call Slingshot should make.
+4. Slingshot still has to switch its adjustment behavior over. Until then this repository proves the batch path.
 
 ## Compatibility with Palladio-Addons-Elasticity-Metamodel
 

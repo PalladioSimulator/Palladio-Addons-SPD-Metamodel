@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<repository:Repository xmlns:repository="http://palladiosimulator.org/PalladioComponentModel/Repository/5.2" id="_repo" entityName="Repo">
+  <components__Repository id="_comp_lb" entityName="LB"/>
+  <components__Repository id="_comp_pay" entityName="Pay"/>
+  <components__Repository id="_comp_broker" entityName="Broker"/>
+  <components__Repository id="_comp_worker" entityName="Worker">
+    <passiveResource_BasicComponent id="_queue" entityName="Jobs"/>
+  </components__Repository>
+</repository:Repository>

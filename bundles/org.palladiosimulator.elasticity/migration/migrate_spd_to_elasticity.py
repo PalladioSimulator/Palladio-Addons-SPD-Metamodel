@@ -5,13 +5,10 @@ Migrate SPD 1.0 (.spd / .xmi) instances to Elasticity 2.0 (.elasticity) XMI.
 Usage:
   python3 migrate_spd_to_elasticity.py INPUT.spd [OUTPUT.elasticity]
 
-Limitations (v1 of the migrator):
-  - Handles ElasticInfrastructure / ServiceGroup / CompetingConsumersGroup
-  - Handles SimpleFireOnValue + Step/Relative/Absolute adjustments
-  - ComposedTrigger / SimpleFireOnTrend / policy constraints are best-effort
-  - Does not migrate semantic.ecore / measuring-point models
-  - Learning policies did not exist in SPD 1.0 — create LearningProcedure by hand
-    (see examples/after-elasticity/FuzzyQLearning.elasticity)
+Optional PCM files fill loadBalancer, linkingResource, environment, broker, and queue.
+Policies become ReactiveRuleProcedure only. ComposedTrigger is mapped recursively.
+An unknown stimulus becomes MetricKind CUSTOM plus the SPD class name.
+Learning policies did not exist in SPD 1.0.
 
 The script is intentionally dependency-light (stdlib XML only) so it can run
 without Eclipse/EMF. Pair with validate_elasticity.py for structural checks.
@@ -54,6 +51,17 @@ AGG = {
     "MIN": "MIN",
     "MEDIAN": "MEDIAN",
     "SUM": "SUM",
+}
+
+RELATIONAL = {
+    "LessThan": "LessThan",
+    "GreaterThan": "GreaterThan",
+    "EqualTo": "Equal",
+    "Equal": "Equal",
+    "LessThanOrEqualTo": "LessEqual",
+    "GreaterThanOrEqualTo": "GreaterEqual",
+    "LessEqual": "LessEqual",
+    "GreaterEqual": "GreaterEqual",
 }
 
 
@@ -113,7 +121,9 @@ def migrate_expected(exp: ET.Element) -> tuple[str, dict]:
         return "ExpectedCount", {"count": attr(exp, "count", default="0")}
     if kind == "ExpectedTime":
         return "ExpectedTime", {"value": attr(exp, "value", default="0")}
-    return "ExpectedPercentage", {"value": "0"}
+    if kind in ("NoExpectation", "ExpectedTrend"):
+        return "ExpectedCount", {"count": "0"}
+    raise SystemExit(f"Unsupported expected value {kind}")
 
 
 def migrate_adjustment(adj: ET.Element) -> tuple[str, dict]:
@@ -206,6 +216,47 @@ def migrate_target(tg: ET.Element, index: int) -> dict:
     return group
 
 
+def migrate_trigger(trig: ET.Element) -> dict:
+    kind = xsi_type(trig)
+    if kind == "ComposedTrigger":
+        operands = [
+            migrate_trigger(child)
+            for child in trig
+            if local(child.tag) in ("scalingtrigger", "scalingTrigger")
+        ]
+        if len(operands) < 2:
+            raise SystemExit(f"ComposedTrigger needs at least two operands, found {len(operands)}")
+        operator = attr(trig, "logicalOperator", default="AND")
+        if operator not in ("AND", "OR", "XOR"):
+            raise SystemExit(f"Unsupported logical operator {operator}")
+        return {"type": "ComposedTrigger", "logicalOperator": operator, "operands": operands}
+    if kind == "SimpleFireOnTrend":
+        stim = find_child(trig, "stimulus")
+        exp = find_child(trig, "expectedValue")
+        trend = "Increasing"
+        if exp is not None and attr(exp, "trend"):
+            trend = attr(exp, "trend")
+        out = {"type": "TrendTrigger", "trend": trend}
+        if stim is not None:
+            out["observation"] = migrate_stimulus(stim)
+        return out
+    if kind != "SimpleFireOnValue":
+        raise SystemExit(f"Unsupported trigger {kind}")
+    operator = attr(trig, "relationalOperator", default="GreaterThan")
+    if operator not in RELATIONAL:
+        raise SystemExit(f"Unsupported relational operator {operator}")
+    out: dict = {"type": "ComparisonTrigger", "relationalOperator": RELATIONAL[operator]}
+    stim = find_child(trig, "stimulus")
+    exp = find_child(trig, "expectedValue")
+    if stim is not None:
+        out["observation"] = migrate_stimulus(stim)
+    if exp is not None:
+        et, ea = migrate_expected(exp)
+        out["expectedType"] = et
+        out["expected"] = ea
+    return out
+
+
 def migrate_policy(pol: ET.Element, group_index_by_ref: dict) -> dict:
     pid = attr(pol, "id", default="policy")
     name = attr(pol, "entityName", default=pid)
@@ -224,34 +275,13 @@ def migrate_policy(pol: ET.Element, group_index_by_ref: dict) -> dict:
     adj = find_child(pol, "adjustmentType")
     trig = find_child(pol, "scalingTrigger")
     effect_type, effect_attrs = migrate_adjustment(adj) if adj is not None else ("StepAction", {"stepValue": "1"})
-
-    trigger_xml: dict = {"type": "ComparisonTrigger", "relationalOperator": "GreaterThan"}
-    if trig is not None:
-        tk = xsi_type(trig)
-        if tk == "SimpleFireOnValue":
-            trigger_xml["relationalOperator"] = attr(trig, "relationalOperator", default="GreaterThan")
-            stim = find_child(trig, "stimulus")
-            exp = find_child(trig, "expectedValue")
-            if stim is not None:
-                trigger_xml["observation"] = migrate_stimulus(stim)
-            if exp is not None:
-                et, ea = migrate_expected(exp)
-                trigger_xml["expectedType"] = et
-                trigger_xml["expected"] = ea
-        elif tk == "SimpleFireOnTrend":
-            stim = find_child(trig, "stimulus")
-            exp = find_child(trig, "expectedValue")
-            trigger_xml = {"type": "TrendTrigger", "trend": "Increasing"}
-            if exp is not None and attr(exp, "trend"):
-                trigger_xml["trend"] = attr(exp, "trend")
-            if stim is not None:
-                trigger_xml["observation"] = migrate_stimulus(stim)
-        else:
-            # Composed / unknown → emit Comparison with CPU placeholder and note
-            trigger_xml["observation"] = {"metric": "CPU_UTILIZATION", "scope": "TARGET_GROUP_AGGREGATE"}
-            trigger_xml["expectedType"] = "ExpectedPercentage"
-            trigger_xml["expected"] = {"value": "80"}
-            trigger_xml["migrationNote"] = f"Unsupported trigger {tk}; placeholder emitted"
+    trigger_xml = migrate_trigger(trig) if trig is not None else {
+        "type": "ComparisonTrigger",
+        "relationalOperator": "GreaterThan",
+        "observation": {"metric": "CPU_UTILIZATION", "scope": "TARGET_GROUP_AGGREGATE"},
+        "expectedType": "ExpectedPercentage",
+        "expected": {"value": "0"},
+    }
 
     constraints = []
     for c in pol:
@@ -302,6 +332,39 @@ def escape(s: str) -> str:
 
 
 CATALOG = "pathmap://ELASTICITY_CATALOG/pcm-well-known.elasticitycatalog"
+
+
+def render_expression(lines: list[str], indent: str, tag: str, trigger: dict) -> None:
+    if trigger["type"] == "ComposedTrigger":
+        lines.append(
+            f'{indent}<{tag} xsi:type="reactive:ComposedTrigger" '
+            f'logicalOperator="{trigger["logicalOperator"]}">'
+        )
+        for operand in trigger["operands"]:
+            render_expression(lines, indent + "  ", "operands", operand)
+        lines.append(f"{indent}</{tag}>")
+        return
+    if trigger["type"] == "TrendTrigger":
+        lines.append(
+            f'{indent}<{tag} xsi:type="reactive:TrendTrigger" trend="{trigger.get("trend", "Increasing")}">'
+        )
+        obs = trigger.get("observation", {"metric": "CPU_UTILIZATION", "scope": "TARGET_GROUP_AGGREGATE"})
+        obs_attrs = " ".join(f'{k}="{escape(str(v))}"' for k, v in obs.items())
+        lines.append(f"{indent}  <observation {obs_attrs}/>")
+        lines.append(f"{indent}</{tag}>")
+        return
+    lines.append(
+        f'{indent}<{tag} xsi:type="reactive:ComparisonTrigger" '
+        f'relationalOperator="{trigger.get("relationalOperator", "GreaterThan")}">'
+    )
+    obs = trigger.get("observation", {"metric": "CPU_UTILIZATION", "scope": "TARGET_GROUP_AGGREGATE"})
+    obs_attrs = " ".join(f'{k}="{escape(str(v))}"' for k, v in obs.items())
+    lines.append(f"{indent}  <observation {obs_attrs}/>")
+    et = trigger.get("expectedType", "ExpectedPercentage")
+    ea = trigger.get("expected", {"value": "0"})
+    ea_attrs = " ".join(f'{k}="{escape(str(v))}"' for k, v in ea.items())
+    lines.append(f'{indent}  <expected xsi:type="reactive:{et}" {ea_attrs}/>')
+    lines.append(f"{indent}</{tag}>")
 
 
 def render(model: dict) -> str:
@@ -361,26 +424,7 @@ def render(model: dict) -> str:
             f'active="{p["active"]}" target="{href}">'
         )
         lines.append('      <decision xsi:type="policies:ReactiveRuleProcedure">')
-        t = p["trigger"]
-        if t["type"] == "TrendTrigger":
-            lines.append(f'        <trigger xsi:type="reactive:TrendTrigger" trend="{t.get("trend", "Increasing")}">')
-            obs = t.get("observation", {"metric": "CPU_UTILIZATION", "scope": "TARGET_GROUP_AGGREGATE"})
-            obs_attrs = " ".join(f'{k}="{escape(str(v))}"' for k, v in obs.items())
-            lines.append(f"          <observation {obs_attrs}/>")
-            lines.append("        </trigger>")
-        else:
-            lines.append(
-                f'        <trigger xsi:type="reactive:ComparisonTrigger" '
-                f'relationalOperator="{t.get("relationalOperator", "GreaterThan")}">'
-            )
-            obs = t.get("observation", {"metric": "CPU_UTILIZATION", "scope": "TARGET_GROUP_AGGREGATE"})
-            obs_attrs = " ".join(f'{k}="{escape(str(v))}"' for k, v in obs.items())
-            lines.append(f"          <observation {obs_attrs}/>")
-            et = t.get("expectedType", "ExpectedPercentage")
-            ea = t.get("expected", {"value": "80"})
-            ea_attrs = " ".join(f'{k}="{escape(str(v))}"' for k, v in ea.items())
-            lines.append(f'          <expected xsi:type="reactive:{et}" {ea_attrs}/>')
-            lines.append("        </trigger>")
+        render_expression(lines, "        ", "trigger", p["trigger"])
         ea = " ".join(f'{k}="{escape(str(v))}"' for k, v in p["effect"].items())
         lines.append(f'        <effect xsi:type="actions:{p["effectType"]}" {ea}/>')
         lines.append("      </decision>")
@@ -403,7 +447,89 @@ def render(model: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
-def migrate_file(src: Path) -> str:
+def _href_id(value: str | None) -> str | None:
+    if not value:
+        return None
+    return value.split()[0].rsplit("#", 1)[-1]
+
+
+def _ref(path: Path, element_id: str) -> str:
+    return f"{path.name}#{element_id}"
+
+
+def _add_filling(group: dict, role: str, element_ref: str, kind: str) -> None:
+    if any(filling["role"] == role for filling in group["fillings"]):
+        return
+    group["fillings"].append({"role": role, "elementRef": element_ref, "elementKind": kind})
+
+
+def _partner_assembly(system: ET.Element, unit_id: str) -> str | None:
+    for el in system.iter():
+        if local(el.tag) != "connectors__ComposedStructure":
+            continue
+        if _href_id(el.get("providingAssemblyContext_AssemblyConnector")) == unit_id:
+            return _href_id(el.get("requiringAssemblyContext_AssemblyConnector"))
+    return None
+
+
+def _queue_ref(system: ET.Element, repository: ET.Element, repository_path: Path, unit_id: str) -> str | None:
+    component = None
+    for el in system.iter():
+        if local(el.tag) == "assemblyContexts__ComposedStructure" and el.get("id") == unit_id:
+            component = _href_id(el.get("encapsulatedComponent__AssemblyContext"))
+    if not component:
+        return None
+    for el in repository.iter():
+        if el.get("id") != component:
+            continue
+        for child in el.iter():
+            if child is el:
+                continue
+            if "passive" in local(child.tag).lower() and child.get("id"):
+                return _ref(repository_path, child.get("id"))
+    return None
+
+
+def enrich_from_pcm(group: dict, pcm: dict) -> None:
+    if not group.get("fillings"):
+        return
+    unit = _href_id(group["fillings"][0]["elementRef"])
+    if not unit or unit.startswith("UNKNOWN"):
+        return
+    kind = group["cardinalitySemantics"]
+    system = pcm.get("system")
+    environment = pcm.get("environment")
+    repository = pcm.get("repository")
+    if kind == "INFRASTRUCTURE_POOL" and environment is not None:
+        env_path = pcm["environment_path"]
+        _add_filling(group, "_rt_infra_environment", _ref(env_path, environment.get("id") or "/"), "RESOURCE_ENVIRONMENT")
+        chosen = None
+        for el in environment:
+            if local(el.tag) != "linkingResources__ResourceEnvironment":
+                continue
+            connected = [_href_id(tok) for tok in (el.get("connectedResourceContainers_LinkingResource") or "").split()]
+            if unit in connected:
+                chosen = el
+                break
+            if chosen is None:
+                chosen = el
+        if chosen is not None and chosen.get("id"):
+            _add_filling(group, "_rt_infra_linking", _ref(env_path, chosen.get("id")), "LINKING_RESOURCE")
+    if kind == "HOMOGENEOUS_REPLICA" and system is not None:
+        balancer = _partner_assembly(system, unit)
+        if balancer:
+            _add_filling(group, "_rt_replica_lb", _ref(pcm["system_path"], balancer), "ASSEMBLY_CONTEXT")
+    if kind == "CONSUMER_POOL" and system is not None:
+        broker = _partner_assembly(system, unit)
+        if broker:
+            _add_filling(group, "_rt_cc_broker", _ref(pcm["system_path"], broker), "ASSEMBLY_CONTEXT")
+        if repository is not None:
+            queue = _queue_ref(system, repository, pcm["repository_path"], unit)
+            if queue:
+                _add_filling(group, "_rt_cc_queue", queue, "PASSIVE_RESOURCE")
+
+
+def migrate_file(src: Path, pcm: dict | None = None) -> str:
     # Register namespaces so ElementTree keeps prefixes where possible
     for prefix, uri in NS.items():
         ET.register_namespace(prefix, uri)
@@ -416,6 +542,8 @@ def migrate_file(src: Path) -> str:
     id_to_index: dict[str, int] = {}
     for i, tg in enumerate(c for c in root if local(c.tag) == "targetGroups"):
         g = migrate_target(tg, i)
+        if pcm:
+            enrich_from_pcm(g, pcm)
         groups.append(g)
         if g["id"]:
             id_to_index[g["id"]] = i
@@ -441,8 +569,22 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("input", type=Path, help="SPD .xmi / .spd file")
     ap.add_argument("output", type=Path, nargs="?", help="Output .elasticity path")
+    ap.add_argument("--system", type=Path, help="PCM system, used to fill loadBalancer and broker")
+    ap.add_argument("--allocation", type=Path, help="PCM allocation (accepted; roles come from the system and resource environment)")
+    ap.add_argument("--resource-environment", type=Path, help="PCM resource environment, used to fill environment and linkingResource")
+    ap.add_argument("--repository", type=Path, help="PCM repository, used to fill queue")
     args = ap.parse_args()
-    text = migrate_file(args.input)
+    pcm = None
+    if any((args.system, args.resource_environment, args.repository)):
+        pcm = {
+            "system": ET.parse(args.system).getroot() if args.system else None,
+            "system_path": args.system,
+            "environment": ET.parse(args.resource_environment).getroot() if args.resource_environment else None,
+            "environment_path": args.resource_environment,
+            "repository": ET.parse(args.repository).getroot() if args.repository else None,
+            "repository_path": args.repository,
+        }
+    text = migrate_file(args.input, pcm)
     out = args.output or args.input.with_suffix(".elasticity")
     out.write_text(text, encoding="utf-8")
     print(f"Wrote {out}")

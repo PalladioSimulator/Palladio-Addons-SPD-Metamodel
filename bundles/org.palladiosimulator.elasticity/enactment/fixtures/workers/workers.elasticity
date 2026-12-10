@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<elasticity:ElasticityViewpoint xmi:version="2.0"
+    xmlns:xmi="http://www.omg.org/XMI"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xmlns:elasticity="http://palladiosimulator.org/Elasticity/2.0"
+    xmlns:elconstraints="http://palladiosimulator.org/Elasticity/Constraints/2.0"
+    id="_ev" entityName="Workers">
+  <scalableArchitecture id="_sa" entityName="WorkerArchitecture">
+    <groups id="_tg_work" entityName="Workers" cardinalitySemantics="CONSUMER_POOL">
+      <patternApplication definition="pathmap://ELASTICITY_CATALOG/pcm-well-known.elasticitycatalog#_pd_competingConsumer">
+        <roleFillings role="pathmap://ELASTICITY_CATALOG/pcm-well-known.elasticitycatalog#_rt_cc_unit"
+            elementRef="workers.system#_asm_worker" elementKind="ASSEMBLY_CONTEXT"/>
+        <roleFillings role="pathmap://ELASTICITY_CATALOG/pcm-well-known.elasticitycatalog#_rt_cc_broker"
+            elementRef="workers.system#_asm_broker" elementKind="ASSEMBLY_CONTEXT"/>
+        <roleFillings role="pathmap://ELASTICITY_CATALOG/pcm-well-known.elasticitycatalog#_rt_cc_queue"
+            elementRef="workers.repository#_queue" elementKind="PASSIVE_RESOURCE"/>
+      </patternApplication>
+      <groupConstraints xsi:type="elconstraints:TargetGroupSizeConstraint"
+          id="_sz_work" entityName="size" minSize="1" maxSize="3"/>
+    </groups>
+  </scalableArchitecture>
+  <policySet id="_ps" entityName="Policies">
+    <policies id="_pol_work" entityName="WorkerScale" active="true" target="//@scalableArchitecture/@groups.0"/>
+  </policySet>
+</elasticity:ElasticityViewpoint>

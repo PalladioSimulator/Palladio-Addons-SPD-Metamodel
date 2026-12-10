@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <feature
       id="org.palladiosimulator.spd.feature"
-      label="Scaling Policy Definitions Metamodel"
+      label="Elasticity Metamodel"
       version="1.0.0.qualifier"
       provider-name="palladiosimulator.org">
 
    <description url="http://www.example.com/description">
-      The Scaling Policy Definition meta-model is an extension to Palladio for modelling and analysis of elastically scalable cloud applications.
+      Elasticity 2.0, the Palladio view type for scalable architectures and their decision procedures. The SPD 1.0 Ecore remains in the repository only as the reader for the forward transformation and is not installed with this feature.
    </description>
 
    <copyright url="http://www.example.com/copyright">
@@ -18,85 +18,32 @@
    </license>
 
    <requires>
-      <import plugin="org.palladiosimulator.pcm"/>
       <import plugin="org.eclipse.core.runtime"/>
+      <import plugin="org.eclipse.core.resources"/>
       <import plugin="org.eclipse.emf.ecore"/>
-      <import plugin="org.eclipse.emf.cdo"/>
-      <import plugin="de.uka.ipd.sdq.identifier"/>
-      <import plugin="de.uka.ipd.sdq.probfunction"/>
-      <import plugin="de.uka.ipd.sdq.stoex"/>
-      <import plugin="de.uka.ipd.sdq.units"/>
+      <import plugin="org.eclipse.emf.ecore.xmi"/>
       <import plugin="org.eclipse.emf.edit"/>
       <import plugin="org.eclipse.emf.ecore.edit"/>
-      <import plugin="de.uka.ipd.sdq.identifier.edit"/>
-      <import plugin="org.palladiosimulator.pcm.edit"/>
-      <import plugin="de.uka.ipd.sdq.probfunction.edit"/>
-      <import plugin="de.uka.ipd.sdq.stoex.edit"/>
-      <import plugin="de.uka.ipd.sdq.units.edit"/>
-      <import plugin="org.eclipse.core.resources"/>
-      <import plugin="org.eclipse.emf.ecore.xmi"/>
       <import plugin="org.eclipse.emf.edit.ui"/>
       <import plugin="org.eclipse.ui.ide"/>
    </requires>
 
    <plugin
-         id="org.palladiosimulator.spd"
+         id="org.palladiosimulator.elasticity"
          download-size="0"
          install-size="0"
          version="0.0.0"
          unpack="false"/>
 
    <plugin
-         id="org.palladiosimulator.spd.edit"
+         id="org.palladiosimulator.elasticity.edit"
          download-size="0"
          install-size="0"
          version="0.0.0"
          unpack="false"/>
 
    <plugin
-         id="org.palladiosimulator.spd.editor"
-         download-size="0"
-         install-size="0"
-         version="0.0.0"
-         unpack="false"/>
-
-   <plugin
-         id="org.palladiosimulator.spd.semantic"
-         download-size="0"
-         install-size="0"
-         version="0.0.0"
-         unpack="false"/>
-
-   <plugin
-         id="org.palladiosimulator.spd.semantic.edit"
-         download-size="0"
-         install-size="0"
-         version="0.0.0"
-         unpack="false"/>
-
-   <plugin
-         id="org.palladiosimulator.spd.semantic.editor"
-         download-size="0"
-         install-size="0"
-         version="0.0.0"
-         unpack="false"/>
-
-   <plugin
-         id="org.palladiosimulator.spd.measuringpoint"
-         download-size="0"
-         install-size="0"
-         version="0.0.0"
-         unpack="false"/>
-
-   <plugin
-         id="org.palladiosimulator.spd.measuringpoint.edit"
-         download-size="0"
-         install-size="0"
-         version="0.0.0"
-         unpack="false"/>
-
-   <plugin
-         id="org.palladiosimulator.spd.measuringpoint.editor"
+         id="org.palladiosimulator.elasticity.editor"
          download-size="0"
          install-size="0"
          version="0.0.0"

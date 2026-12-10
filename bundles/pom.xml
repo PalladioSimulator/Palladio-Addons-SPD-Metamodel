@@ -11,16 +11,11 @@
 	<packaging>pom</packaging>
 	
 	<modules>
+		<!-- Legacy reader for the SPD → Elasticity forward transformation. Not shipped. -->
 		<module>org.palladiosimulator.spd</module>
-		<module>org.palladiosimulator.spd.edit</module>
-		<module>org.palladiosimulator.spd.editor</module>
-		<module>org.palladiosimulator.spd.measuringpoint</module>
-		<module>org.palladiosimulator.spd.measuringpoint.edit</module>
-		<module>org.palladiosimulator.spd.measuringpoint.editor</module>
-		<module>org.palladiosimulator.spd.semantic</module>
-		<module>org.palladiosimulator.spd.semantic.edit</module>
-		<module>org.palladiosimulator.spd.semantic.editor</module>
-		<module>org.palladiosimulator.spd.semantic.transformations</module>
+		<module>org.palladiosimulator.elasticity</module>
+		<module>org.palladiosimulator.elasticity.edit</module>
+		<module>org.palladiosimulator.elasticity.editor</module>
 	</modules>
 	
 </project>

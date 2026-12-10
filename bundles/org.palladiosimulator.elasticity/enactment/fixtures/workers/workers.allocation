@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<allocation:Allocation xmi:version="2.0"
+    xmlns:xmi="http://www.omg.org/XMI"
+    xmlns:allocation="http://palladiosimulator.org/PalladioComponentModel/Allocation/5.2"
+    id="_alloc" entityName="WorkerAllocation"
+    system_Allocation="workers.system#/"
+    targetResourceEnvironment_Allocation="workers.resourceenvironment#/">
+  <allocationContexts_Allocation id="_alloc_broker"
+      assemblyContext_AllocationContext="workers.system#_asm_broker"
+      resourceContainer_AllocationContext="workers.resourceenvironment#_rc_host"/>
+  <allocationContexts_Allocation id="_alloc_worker"
+      assemblyContext_AllocationContext="workers.system#_asm_worker"
+      resourceContainer_AllocationContext="workers.resourceenvironment#_rc_host"/>
+</allocation:Allocation>

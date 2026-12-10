@@ -20,18 +20,22 @@ SPD ancestor: `ElasticInfrastructure`
 
 ## Enactment
 
+Normative behavior is `enactment/enact.py`, locked by `enactment/test_enact.py`. Dispatch key is `patternId`, and `cardinalitySemantics` must be `INFRASTRUCTURE_POOL`. There is no second replica cardinality: each step clones the machine and the assemblies already allocated on it.
+
 ```text
-scaleOut(Δ):
-  for i in 1..Δ:
-    c' := clone(unit)
-    if environment bound: add c' to environment
-    if linkingResource bound: connect c' to linkingResource
+scaleOut(Δ), one unit step at a time, while size max allows:
+  rule = infra-scale-out
+  clone the unit container as _iN (not _rN) and join it to the linking resource
+  clone every assembly allocated on the unit container, the connectors that touch those assemblies,
+  and an allocation of each clone onto the new container
 
 scaleIn(Δ):
-  remove Δ live clones of unit (LIFO or policy); detach linking edges
+  rule = infra-scale-in
+  remove the newest _iN container, the assemblies allocated only on it, their connectors, and their allocations
+  the unit container is never removed
 ```
 
-Handler id: `elasticity.pcm.infraPool`.
+Image clones use the `_i` suffix so a later replica step does not treat them as replica members. Handler id: `elasticity.pcm.infraPool`.
 
 ## Analysis
 

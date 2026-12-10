@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<spd:SPD xmi:version="2.0"
+    xmlns:xmi="http://www.omg.org/XMI"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xmlns:spd="http://palladiosimulator.org/ScalingPolicyDefinition/1.0"
+    xmlns:targets="http://palladiosimulator.org/ScalingPolicyDefinition/Targets/1.0"
+    xmlns:triggers="http://palladiosimulator.org/ScalingPolicyDefinition/Triggers/1.0"
+    xmlns:stimuli="http://palladiosimulator.org/ScalingPolicyDefinition/Triggers/Stimuli/1.0"
+    xmlns:expectations="http://palladiosimulator.org/ScalingPolicyDefinition/Triggers/Expectations/1.0"
+    xmlns:adjustments="http://palladiosimulator.org/ScalingPolicyDefinition/Adjustments/1.0"
+    id="_spd" entityName="Shop">
+  <scalingPolicies id="_pol_pay" entityName="Pay" active="true" targetGroup="_tg_pay">
+    <adjustmentType xsi:type="adjustments:StepAdjustment" stepValue="1"/>
+    <scalingTrigger xsi:type="triggers:ComposedTrigger" logicalOperator="OR">
+      <scalingtrigger xsi:type="triggers:SimpleFireOnValue" relationalOperator="GreaterThanOrEqualTo">
+        <stimulus xsi:type="stimuli:CPUUtilization"/>
+        <expectedValue xsi:type="expectations:ExpectedPercentage" value="80.0"/>
+      </scalingtrigger>
+      <scalingtrigger xsi:type="triggers:SimpleFireOnValue" relationalOperator="GreaterThan">
+        <stimulus xsi:type="stimuli:WeirdGauge"/>
+        <expectedValue xsi:type="expectations:ExpectedCount" count="4"/>
+      </scalingtrigger>
+    </scalingTrigger>
+  </scalingPolicies>
+  <scalingPolicies id="_pol_host" entityName="Host" active="true" targetGroup="_tg_host">
+    <adjustmentType xsi:type="adjustments:StepAdjustment" stepValue="1"/>
+    <scalingTrigger xsi:type="triggers:SimpleFireOnValue" relationalOperator="GreaterThan">
+      <stimulus xsi:type="stimuli:CPUUtilization"/>
+      <expectedValue xsi:type="expectations:ExpectedPercentage" value="70"/>
+    </scalingTrigger>
+  </scalingPolicies>
+  <scalingPolicies id="_pol_work" entityName="Work" active="true" targetGroup="_tg_work">
+    <adjustmentType xsi:type="adjustments:StepAdjustment" stepValue="1"/>
+    <scalingTrigger xsi:type="triggers:SimpleFireOnValue" relationalOperator="GreaterThan">
+      <stimulus xsi:type="stimuli:QueueLength"/>
+      <expectedValue xsi:type="expectations:ExpectedCount" count="5"/>
+    </scalingTrigger>
+  </scalingPolicies>
+  <targetGroups xsi:type="targets:ServiceGroup" id="_tg_pay" entityName="Pay" unitAssembly="shop.system#_asm_pay"/>
+  <targetGroups xsi:type="targets:ElasticInfrastructure" id="_tg_host" entityName="Host" unit="shop.resourceenvironment#_rc"/>
+  <targetGroups xsi:type="targets:CompetingConsumersGroup" id="_tg_work" entityName="Work" unitAssembly="shop.system#_asm_worker"/>
+</spd:SPD>

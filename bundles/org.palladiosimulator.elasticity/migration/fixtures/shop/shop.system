@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<system:System xmlns:system="http://palladiosimulator.org/PalladioComponentModel/System/5.2" id="_sys" entityName="Shop">
+  <assemblyContexts__ComposedStructure id="_asm_lb" entityName="LB" encapsulatedComponent__AssemblyContext="shop.repository#_comp_lb"/>
+  <assemblyContexts__ComposedStructure id="_asm_pay" entityName="Pay" encapsulatedComponent__AssemblyContext="shop.repository#_comp_pay"/>
+  <connectors__ComposedStructure id="_conn_pay"
+      requiringAssemblyContext_AssemblyConnector="_asm_lb"
+      providingAssemblyContext_AssemblyConnector="_asm_pay"/>
+  <assemblyContexts__ComposedStructure id="_asm_broker" entityName="Broker" encapsulatedComponent__AssemblyContext="shop.repository#_comp_broker"/>
+  <assemblyContexts__ComposedStructure id="_asm_worker" entityName="Worker" encapsulatedComponent__AssemblyContext="shop.repository#_comp_worker"/>
+  <connectors__ComposedStructure id="_conn_work"
+      requiringAssemblyContext_AssemblyConnector="_asm_broker"
+      providingAssemblyContext_AssemblyConnector="_asm_worker"/>
+</system:System>

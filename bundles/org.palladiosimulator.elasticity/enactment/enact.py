@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""First elasticity semantic: homogeneous replica, wide variant.
+"""Enact one elasticity policy against Palladio views.
 
-Reads a Palladio system, allocation, and resource environment plus an
-elasticity viewpoint. The policy id selects the group. The delta is the
-integer the interpreter has already decided. Writes the three views and
-prints a JSON report. The repository is copied and not rewritten.
+Dispatch is the catalog patternId (assembly replica, infrastructure pool,
+competing consumers). The group's cardinalitySemantics must match the
+definition's default, or the step is refused. The delta is the integer the
+interpreter has already decided. Writes the three views and prints a JSON
+report. The repository is copied and not rewritten.
 
 Exit status: 0 applied, 2 refused, 1 usage or input error.
 """
@@ -52,6 +53,26 @@ def style_like(example: str | None, new_id: str) -> str:
     if example and "#" in example:
         return example.rsplit("#", 1)[0] + "#" + new_id
     return new_id
+
+
+PATTERN_BY_DEFINITION = {
+    "_pd_infraPool": "elasticity.pcm.infraPool",
+    "_pd_assemblyReplica": "elasticity.pcm.assemblyReplica",
+    "_pd_competingConsumer": "elasticity.pcm.competingConsumer",
+}
+
+EXPECTED_CARDINALITY = {
+    "elasticity.pcm.infraPool": "INFRASTRUCTURE_POOL",
+    "elasticity.pcm.assemblyReplica": "HOMOGENEOUS_REPLICA",
+    "elasticity.pcm.competingConsumer": "CONSUMER_POOL",
+}
+
+
+def _suffix_index(value: str | None, stem: str, marker: str) -> int | None:
+    if not value or not value.startswith(stem + marker):
+        return None
+    tail = value[len(stem) + len(marker) :]
+    return int(tail) if tail.isdigit() else None
 
 
 def next_index(ids: list[str]) -> int:
@@ -130,7 +151,7 @@ class Model:
         ids = [href_id(tok) for tok in (link.get("connectedResourceContainers_LinkingResource") or "").split()]
         pool = []
         for cid in ids:
-            if cid == unit_container or (cid or "").startswith(unit_container + "_r"):
+            if cid == unit_container or _suffix_index(cid, unit_container, "_r") is not None or _suffix_index(cid, unit_container, "_i") is not None:
                 pool.append(cid)
         if unit_container not in pool:
             pool.insert(0, unit_container)
@@ -142,9 +163,7 @@ class Model:
             aid = ident(asm)
             if aid is None or aid == balancer_id:
                 continue
-            if asm.get("encapsulatedComponent__AssemblyContext") != component and aid != unit_id:
-                continue
-            if aid == unit_id or self.container_of(aid) in pool:
+            if aid == unit_id or (_suffix_index(aid, unit_id, "_r") is not None and self.container_of(aid) in pool):
                 members.append(aid)
         return members
 
@@ -167,6 +186,9 @@ def role_ref(group: ET.Element, role_name: str) -> str | None:
         "unit": {"unit", "_rt_replica_unit", "_rt_infra_unit", "_rt_cc_unit"},
         "loadBalancer": {"loadBalancer", "_rt_replica_lb"},
         "linkingResource": {"linkingResource", "_rt_infra_linking"},
+        "environment": {"environment", "_rt_infra_environment"},
+        "broker": {"broker", "_rt_cc_broker"},
+        "queue": {"queue", "_rt_cc_queue"},
     }[role_name]
     for filling in walk(group):
         if local(filling.tag) != "roleFillings":
@@ -232,7 +254,7 @@ def scale_out(model: Model, unit_id: str, balancer_id: str | None, unit_containe
             None,
         )
         if connector is None:
-            raise Refusal("no load-balancer connector from the balancer to the unit")
+            raise Refusal("no connector from the partner assembly to the unit")
     if dest is None:
         rule = "replica-without-room"
         index = next_index([ident(c) or "" for c in children(model.environment, "resourceContainer_ResourceEnvironment")])
@@ -323,20 +345,163 @@ class Refusal(Exception):
     pass
 
 
-def enact(model: Model, policy_id: str, delta: int, per_host: int | None) -> dict:
-    try:
-        policy = find_policy(model.viewpoint, policy_id)
-    except KeyError:
-        raise SystemExit(f"no policy {policy_id}")
-    group = group_of(policy, model.viewpoint)
-    kind = group.get("cardinalitySemantics")
-    if kind != "HOMOGENEOUS_REPLICA":
-        return _report(False, "refused", 0, f"cardinality {kind} is not in the first semantic", [], [])
+def pattern_id(group: ET.Element) -> str:
+    app = next((el for el in group if local(el.tag) == "patternApplication"), None)
+    if app is None:
+        return ""
+    definition = app.get("definition") or ""
+    fragment = definition.rsplit("#", 1)[-1]
+    if fragment in PATTERN_BY_DEFINITION:
+        return PATTERN_BY_DEFINITION[fragment]
+    if fragment.startswith("elasticity.pcm."):
+        return fragment
+    tokens = " ".join((filling.get("role") or "") for filling in children(app, "roleFillings"))
+    if "_rt_infra" in tokens or "infraPool" in tokens:
+        return "elasticity.pcm.infraPool"
+    if "_rt_cc" in tokens or "competingConsumer" in tokens:
+        return "elasticity.pcm.competingConsumer"
+    if "_rt_replica" in tokens or "assemblyReplica" in tokens or "unit" in tokens:
+        return "elasticity.pcm.assemblyReplica"
+    return ""
+
+
+def image_containers(model: Model, unit_container: str, link: ET.Element) -> list[str]:
+    ids = [href_id(tok) for tok in (link.get("connectedResourceContainers_LinkingResource") or "").split()]
+    pool = [cid for cid in ids if cid == unit_container or _suffix_index(cid, unit_container, "_i") is not None]
+    if unit_container not in pool:
+        pool.insert(0, unit_container)
+    return pool
+
+
+def assemblies_on(model: Model, container_id: str) -> list[str]:
+    found = []
+    for el in children(model.allocation, "allocationContexts_Allocation"):
+        if href_id(el.get("resourceContainer_AllocationContext")) == container_id:
+            aid = href_id(el.get("assemblyContext_AllocationContext"))
+            if aid:
+                found.append(aid)
+    return found
+
+
+def scale_out_infra(model: Model, unit_container: str, link: ET.Element) -> tuple[str, list[str]]:
+    seen = [
+        _suffix_index(ident(c) or "", unit_container, "_i") or 0
+        for c in children(model.environment, "resourceContainer_ResourceEnvironment")
+    ]
+    index = max(seen, default=0) + 1
+    # Image clones use _i so they are not mistaken for replica clones (_r).
+    suffix = f"_i{index}"
+    clone = copy.deepcopy(model.container(unit_container))
+    retag_ids(clone, suffix)
+    model.environment.append(clone)
+    dest = ident(clone) or ""
+    created = [dest]
+    existing = link.get("connectedResourceContainers_LinkingResource") or ""
+    example = existing.split()[0] if existing.split() else unit_container
+    link.set("connectedResourceContainers_LinkingResource", (existing + " " + style_like(example, dest)).strip())
+    hosted = assemblies_on(model, unit_container)
+    mapping: dict[str, str] = {}
+    for aid in hosted:
+        asm = copy.deepcopy(model.assembly(aid))
+        new_id = f"{aid}{suffix}"
+        asm.set("id", new_id)
+        name = model.assembly(aid).get("entityName")
+        if name:
+            asm.set("entityName", f"{name}{suffix}")
+        model.system.append(asm)
+        mapping[aid] = new_id
+        created.append(new_id)
+        sample = model.allocations_of(aid)[0]
+        alloc = ET.Element("allocationContexts_Allocation")
+        alloc.set("id", f"_alloc_{new_id}")
+        alloc.set(
+            "assemblyContext_AllocationContext",
+            style_like(sample.get("assemblyContext_AllocationContext"), new_id),
+        )
+        alloc.set(
+            "resourceContainer_AllocationContext",
+            style_like(sample.get("resourceContainer_AllocationContext"), dest),
+        )
+        model.allocation.append(alloc)
+        created.append(ident(alloc) or "")
+    for connector in list(children(model.system, "connectors__ComposedStructure")):
+        prov = href_id(connector.get("providingAssemblyContext_AssemblyConnector"))
+        req = href_id(connector.get("requiringAssemblyContext_AssemblyConnector"))
+        if prov not in mapping and req not in mapping:
+            continue
+        cloned = copy.deepcopy(connector)
+        cloned.set("id", f"{ident(connector)}{suffix}")
+        if connector.get("entityName"):
+            cloned.set("entityName", f"{connector.get('entityName')}{suffix}")
+        if prov in mapping:
+            cloned.set(
+                "providingAssemblyContext_AssemblyConnector",
+                style_like(connector.get("providingAssemblyContext_AssemblyConnector"), mapping[prov]),
+            )
+        if req in mapping:
+            cloned.set(
+                "requiringAssemblyContext_AssemblyConnector",
+                style_like(connector.get("requiringAssemblyContext_AssemblyConnector"), mapping[req]),
+            )
+        model.system.append(cloned)
+        created.append(ident(cloned) or "")
+    return "infra-scale-out", created
+
+
+def scale_in_infra(model: Model, unit_container: str, link: ET.Element) -> tuple[str, list[str]]:
+    clones = [
+        cid
+        for cid in image_containers(model, unit_container, link)
+        if cid != unit_container
+    ]
+    if not clones:
+        raise Refusal("the unit container is not removed")
+    victim = max(clones, key=lambda cid: _suffix_index(cid, unit_container, "_i") or -1)
+    removed: list[str] = []
+    hosted = assemblies_on(model, victim)
+    hosted_set = set(hosted)
+    for aid in hosted:
+        for el in list(children(model.system, "assemblyContexts__ComposedStructure")):
+            if ident(el) == aid:
+                model.system.remove(el)
+        removed.append(aid)
+        for el in list(children(model.allocation, "allocationContexts_Allocation")):
+            if href_id(el.get("assemblyContext_AllocationContext")) == aid:
+                removed.append(ident(el) or "")
+                model.allocation.remove(el)
+    for el in list(children(model.system, "connectors__ComposedStructure")):
+        ends = {
+            href_id(el.get("providingAssemblyContext_AssemblyConnector")),
+            href_id(el.get("requiringAssemblyContext_AssemblyConnector")),
+        }
+        if ends & hosted_set:
+            removed.append(ident(el) or "")
+            model.system.remove(el)
+    for el in list(children(model.environment, "resourceContainer_ResourceEnvironment")):
+        if ident(el) == victim:
+            model.environment.remove(el)
+    removed.append(victim)
+    tokens = (link.get("connectedResourceContainers_LinkingResource") or "").split()
+    link.set("connectedResourceContainers_LinkingResource", " ".join(tok for tok in tokens if href_id(tok) != victim))
+    return "infra-scale-in", removed
+
+
+def enact_bounded(direction: int, count: int, minimum: int | None, maximum: int | None) -> bool:
+    if direction > 0 and maximum is not None and count + 1 > maximum:
+        return False
+    if direction < 0 and minimum is not None and count - 1 < minimum:
+        return False
+    return True
+
+
+def enact_assembly(
+    model: Model, group: ET.Element, delta: int, per_host: int | None, partner_role: str, rule_prefix: str
+) -> dict:
     unit_ref = role_ref(group, "unit")
     if not unit_ref:
         return _report(False, "refused", 0, "the replica group has no unit assembly", [], [])
     unit_id = href_id(unit_ref) or ""
-    balancer_ref = role_ref(group, "loadBalancer")
+    balancer_ref = role_ref(group, partner_role)
     balancer_id = href_id(balancer_ref) if balancer_ref else None
     unit_container = model.container_of(unit_id)
     infra_link = None
@@ -388,8 +553,84 @@ def enact(model: Model, policy_id: str, delta: int, per_host: int | None) -> dic
     if steps == 0:
         limit = "maximum" if direction > 0 else "minimum"
         return _report(False, "refused", 0, f"the size {limit} refuses the step", [], [])
-    rule = rules[-1] if len(set(rules)) == 1 else "replica-mixed"
+    rule = rules[-1] if len(set(rules)) == 1 else f"{rule_prefix}-mixed"
+    if rule_prefix != "replica":
+        rule = rule.replace("replica-", f"{rule_prefix}-")
     return _report(True, rule, steps, "", created, removed)
+
+
+def enact_infra(model: Model, group: ET.Element, delta: int) -> dict:
+    unit_ref = role_ref(group, "unit")
+    if not unit_ref:
+        return _report(False, "refused", 0, "the infrastructure group has no unit container", [], [])
+    unit_container = href_id(unit_ref) or ""
+    try:
+        link = model.linking_for(unit_container, href_id(role_ref(group, "linkingResource")))
+        model.container(unit_container)
+    except KeyError as exc:
+        return _report(False, "refused", 0, str(exc), [], [])
+    minimum, maximum = size_bounds(group)
+    pool = image_containers(model, unit_container, link)
+    if delta == 0:
+        return _report(False, "refused", 0, "delta is 0", [], [])
+    direction = 1 if delta > 0 else -1
+    created: list[str] = []
+    removed: list[str] = []
+    rules: list[str] = []
+    steps = 0
+    for _ in range(abs(delta)):
+        if not enact_bounded(direction, len(pool), minimum, maximum):
+            break
+        if direction > 0:
+            rule, made = scale_out_infra(model, unit_container, link)
+            pool.append(made[0])
+            rules.append(rule)
+            created.extend(made)
+        else:
+            try:
+                rule, gone = scale_in_infra(model, unit_container, link)
+            except Refusal as exc:
+                if steps == 0:
+                    return _report(False, "refused", 0, str(exc), [], [])
+                break
+            victim = gone[-1]
+            if victim in pool:
+                pool.remove(victim)
+            rules.append(rule)
+            removed.extend(gone)
+        steps += 1
+    if steps == 0:
+        limit = "maximum" if direction > 0 else "minimum"
+        return _report(False, "refused", 0, f"the size {limit} refuses the step", [], [])
+    rule = rules[-1] if len(set(rules)) == 1 else "infra-mixed"
+    return _report(True, rule, steps, "", created, removed)
+
+
+def enact(model: Model, policy_id: str, delta: int, per_host: int | None) -> dict:
+    try:
+        policy = find_policy(model.viewpoint, policy_id)
+    except KeyError:
+        raise SystemExit(f"no policy {policy_id}")
+    group = group_of(policy, model.viewpoint)
+    pid = pattern_id(group)
+    expected = EXPECTED_CARDINALITY.get(pid)
+    if not expected:
+        return _report(False, "refused", 0, f"pattern {pid or 'unknown'} has no enactment", [], [])
+    kind = group.get("cardinalitySemantics")
+    if kind and kind != expected:
+        return _report(
+            False,
+            "refused",
+            0,
+            f"cardinality {kind} does not match {pid}",
+            [],
+            [],
+        )
+    if pid == "elasticity.pcm.infraPool":
+        return enact_infra(model, group, delta)
+    partner = "loadBalancer" if pid == "elasticity.pcm.assemblyReplica" else "broker"
+    prefix = "replica" if pid == "elasticity.pcm.assemblyReplica" else "consumer"
+    return enact_assembly(model, group, delta, per_host, partner, prefix)
 
 
 def _report(applied: bool, rule: str, steps: int, reason: str, created: list[str], removed: list[str]) -> dict:
